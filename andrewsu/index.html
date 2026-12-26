@@ -51,7 +51,7 @@ nav a:hover{color:var(--text)}
 :root:has(#co:hover) :is(#say i:not(:has(#co)),.me,fieldset,nav),:root:has(#co:focus-visible) :is(#say i:not(:has(#co)),.me,fieldset,nav){visibility:hidden;transition:visibility 0s .15s}
 :root:has(#co:hover) .co,:root:has(#co:focus-visible) .co{visibility:visible;transition:visibility 0s .15s;color:var(--text)}
 :root:has(#co:hover) i:has(#co),:root:has(#co:focus-visible) i:has(#co){color:transparent;transition:color 0s .15s}
-:root:has(#co:hover) #co,:root:has(#co:focus-visible) #co,#loop a[href="https://andreative.com"]{color:var(--text);transition:color 0s .15s}
+:root:has(#co:hover) #co,:root:has(#co:focus-visible) #co{color:var(--text);transition:color 0s .15s}
 @media(max-width:800px){body{grid-template:"name" auto "time" auto "say" 1fr "nav" auto/1fr;row-gap:0;padding:28px 24px max(24px,env(safe-area-inset-bottom))}fieldset{margin-top:14px}main{padding:clamp(28px,6vh,56px) 0 32px}#say{max-width:none}}
 @media print{:root{--field:#fff;--text:#000}#say .unsaid{display:inline}fieldset{display:none!important}}
 .jl{font-family:"Jean-Luc","Antique Olive","Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.01em}
@@ -60,14 +60,14 @@ label .inf{font-size:1.3em;line-height:0}#co,#loop a[href="https://andreative.co
 footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:space-between;align-items:baseline;gap:2em;padding:14px var(--edge);background:linear-gradient(transparent,var(--field) 40%)}body{padding-bottom:90px}
 .water{position:relative}.water img{position:absolute;left:0;bottom:1.4em;width:280px;max-width:70vw;opacity:0;pointer-events:none;transition:opacity .15s;z-index:20}.water:hover img,.water:focus img{opacity:1}
 .view{display:none}@media(hover:hover) and (min-width:801px){.view{display:block;position:fixed;left:var(--edge);top:50%;width:34vw;height:11.33vw;transform:translateY(-50%);z-index:5}.view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}.view .w2{filter:saturate(.75) brightness(.85)}.view .w3{filter:grayscale(1) contrast(1.1)}.view .w4{filter:saturate(.7) brightness(.85)}.water{text-decoration:underline;text-decoration-color:#555;text-underline-offset:.2em}:root:has([data-w="1"]:hover) .w1,:root:has([data-w="2"]:hover) .w2,:root:has([data-w="3"]:hover) .w3,:root:has([data-w="4"]:hover) .w4{opacity:1;transition:opacity 0s .15s}}
-</style>
+@media(max-width:800px){footer{flex-direction:column;align-items:flex-start;gap:.35em}body{padding-bottom:120px}}</style>
 </head>
 <body>
 <h1 aria-label="Andrew Su"><span class="me" aria-hidden="true">ANDREW SU</span><span class="co" aria-hidden="true">ANDREATİVE</span></h1>
 <main>
 <p id="say">
 <span data-s="5">I’m a software engineer at Meta. <a id="co" href="https://andreative.com">ANDREATİVE</a> is my personal project.</span>
-<span data-s="15">I work in Instagram, optimizing your experience with ads. You’ve probably scrolled past my work. I write the software and sell it myself.</span>
+<span data-s="15">I write the software and sell it myself. At Meta, I work in Instagram, optimizing your experience with ads. You’ve probably scrolled past my work.</span>
 <span data-s="30">Before that, Bloomberg in New York, and computer science at Northwestern. What’s left of my optimizing goes into points, miles and hotel status, across three continents. Same problem, better breakfast. My legal name is Zhuoran. Call me Andrew.</span>
 <span data-s="9999">You chose infinite. That’s either generosity or poor rationing, and I respect both.</span>
 <span data-s="9999">I have always lived near water. In Beijing it was <span class="water" data-w="1">Shichahai</span>, three small lakes the city calls a sea. In Evanston, <span class="water" data-w="2">Lake Michigan</span>, a sea the map calls a lake. In New York, the <span class="water" data-w="3">East River</span>, which isn’t a river. Now the <span class="water" data-w="4">Bay</span>, which is at least a bay.</span>
