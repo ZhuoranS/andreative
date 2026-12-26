@@ -57,10 +57,24 @@ nav a:hover{color:var(--text)}
 .jl{font-family:"Jean-Luc","Antique Olive","Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.01em}
 #loop #say,#loop p{max-width:25em;font-size:inherit;line-height:1.3;margin-top:.8em}#loop [data-s]{display:block;margin-top:.8em}
 label .inf{font-size:1.3em;line-height:0}#co{font-size:.85em}
+footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:space-between;align-items:baseline;gap:2em;padding:14px var(--edge);background:linear-gradient(transparent,var(--field) 40%)}body{padding-bottom:90px}
 </style>
 </head>
 <body>
 <h1 aria-label="Andrew Su"><span class="me" aria-hidden="true">ANDREW SU</span><span class="co" aria-hidden="true">ANDREATİVE</span></h1>
+<main>
+<p id="say">
+<span data-s="5">I’m a software engineer at Meta. <a id="co" href="https://andreative.com">ANDREATİVE</a> is my personal project.</span>
+<span data-s="15">I work on Instagram ads optimization. You’ve probably scrolled past my work. I write the software and sell it myself.</span>
+<span data-s="30">Before that, Bloomberg in New York, and computer science at Northwestern. What’s left of my optimizing goes into points, miles and hotel status, across three continents. Same problem, better breakfast. My legal name is Zhuoran. Call me Andrew.</span>
+<span data-s="9999">You chose infinite. That’s either generosity or poor rationing, and I respect both.</span>
+<span data-s="9999">I grew up in Beijing. I live in the Bay Area. I plan trips the way other people plan weddings. Most of what I care about comes down to who gets the room with the view.</span>
+<span data-s="9999">That was the infinite version.</span>
+<span data-s="9999" class="fin" role="img" aria-label="Fin">FİN</span>
+</p>
+<div id="loop" aria-hidden="true"></div>
+</main>
+<footer>
 <fieldset id="time">
 <legend class="sr">How many seconds do you have?</legend>
 <span aria-hidden="true">You have</span>
@@ -70,23 +84,12 @@ label .inf{font-size:1.3em;line-height:0}#co{font-size:.85em}
 <label><input type="radio" name="s" value="9999" aria-label="infinite scroll"><span class="inf">∞</span></label>
 <span aria-hidden="true">seconds.</span>
 </fieldset>
-<main>
-<p id="say">
-<span data-s="5">I’m a software engineer at Meta. <a id="co" href="https://andreative.com">ANDREATİVE</a> is my personal project.</span>
-<span data-s="15">I work on Instagram ads optimization. You’ve probably scrolled past my work. I write the software and sell it myself.</span>
-<span data-s="30">Before that, Bloomberg in New York, and computer science at Northwestern. What’s left of my optimizing goes into points, miles and hotel status, across three continents. Same problem, better breakfast. My legal name is Zhuoran. Call me Andrew.</span>
-<span data-s="9999">You chose infinite. That’s either generosity or poor rationing, and I respect both.</span>
-<span data-s="9999">I grew up in Beijing. I live in the Bay Area and I don’t drive. I plan trips the way other people plan weddings. Most of what I care about comes down to who gets the room with the view.</span>
-<span data-s="9999">That was the infinite version.</span>
-<span data-s="9999" class="fin" role="img" aria-label="Fin">FİN</span>
-</p>
-<div id="loop" aria-hidden="true"></div>
-</main>
 <nav aria-label="Elsewhere">
 <!--email_off--><a href="mailto:hello@andreative.com">hello@andreative.com</a><!--/email_off-->
 <a href="https://www.linkedin.com/in/zrsu">LinkedIn</a>
 <a href="https://github.com/ZhuoranS">GitHub</a>
 </nav>
+</footer>
 <script>
 (() => {
   const FRAME=1000/24,SAY=22,STRIKE=7,BEAT=8;
