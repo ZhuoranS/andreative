@@ -21,9 +21,9 @@ body { color: #F4F1EA; font-family: "Helvetica Neue", Helvetica, Arial, sans-ser
 #room { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden }
 .lit #room { visibility: visible } .lit #scene { visibility: hidden }
 h1 { position: absolute; left: 5vw; top: 6vh; pointer-events: none; font: 700 clamp(44px, 7.6vw, 126px)/.92 "Jean-Luc", sans-serif; letter-spacing: .02em; color: #FFF1D6 }
-.follow h1 { color: transparent; background: radial-gradient(circle 60vmax at var(--lx, 50%) var(--ly, 50%), #FFF8E8, #F6E3C3 45%, #DDC09A); -webkit-background-clip: text; background-clip: text; will-change: transform } /* the name stands in the same light */
+.lit h1 { color: transparent } /* drawn in the scene instead, as light on the cloth, by the same hand as the address behind the door */
 /* A subtitle: set small, low and plain, and cued like one. */
-#hint { position: absolute; left: 0; right: 0; bottom: max(3.2vh, calc(env(safe-area-inset-bottom) + 10px)); text-align: center; pointer-events: none; font-size: clamp(20px, 1.9vw, 34px); line-height: 1.3; letter-spacing: .012em; color: #F6F4EF; text-shadow: 0 1px 2px rgba(0,0,0,.95), 0 0 4px rgba(0,0,0,.7), 0 0 16px rgba(0,0,0,.6) }
+#hint { position: absolute; left: 0; right: 0; bottom: max(3.2vh, calc(env(safe-area-inset-bottom) + 10px)); text-align: center; pointer-events: none; font-size: clamp(20px, 1.9vw, 34px); line-height: 1.3; letter-spacing: .01em; color: #F4F0E6; text-shadow: 0 0 1px rgba(0,0,0,.9), 0 1px 3px rgba(0,0,0,.95), 0 0 7px rgba(0,0,0,.75), 0 0 22px rgba(0,0,0,.7) }
 .lit #hint { opacity: 0; transition: opacity .55s ease-in }
 .lit #hint.on { opacity: 1; transition: opacity .3s ease-out }
 /* Placed by the script, in the photo's own pixels. */
@@ -34,15 +34,17 @@ h1 { position: absolute; left: 5vw; top: 6vh; pointer-events: none; font: 700 cl
 #hint { text-decoration-thickness: 2px; text-underline-offset: .3em }
 main:has(#knob:focus-visible) #hint { text-decoration-line: underline; opacity: 1 }
 @media (forced-colors: active) { #knob:focus-visible { outline: 2px solid } }
-/* The visible lettering is light, drawn in the scene. This is the real link lying over it. */
-#mail { color: transparent; text-decoration: none; overflow: hidden; opacity: 0; visibility: hidden; font: 700 20px/1 "Jean-Luc", sans-serif }
+/* The visible lettering is light, drawn in the scene. This is the real link lying over it: two boxes cut to the letters, and nothing round them. */
+#mail { color: transparent; text-decoration: none; opacity: 0; visibility: hidden; pointer-events: none; font: 700 20px/1 "Jean-Luc", sans-serif; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-drag: none; user-select: none }
 .open #mail { opacity: 1; visibility: visible }
-#mail b, #mail span { position: absolute; left: 0; right: 0; text-align: center; font-weight: 700 }
+.lit #mail :is(b, span) { position: absolute; font-size: 0; white-space: nowrap }
+.read #mail :is(b, span) { pointer-events: auto; cursor: pointer } /* only once it can be read */
 #mail:focus-visible { outline: none }
-#mail:is(:hover, :focus-visible) span { text-decoration: underline 2px #FFD08A; text-underline-offset: .22em }
+.lit #mail span::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% + 3px); height: 1.5px; background: #FFD9A0; opacity: 0; transition: opacity .2s; pointer-events: none }
+.lit #mail:is(:hover, :focus-visible) span::after { opacity: .85 }
 /* No WebGL or no JavaScript: the plain photo, with the address in view. */
 html:not(.lit) #knob { display: none }
-html:not(.lit) #mail { opacity: 1; visibility: visible; left: 50%; top: auto; bottom: 12vh; transform: translateX(-50%); overflow: visible; color: #FFF1D6; font-size: 24px; text-shadow: 0 1px 12px #000 }
+html:not(.lit) #mail { opacity: 1; visibility: visible; pointer-events: auto; left: 50%; top: auto; bottom: 12vh; transform: translateX(-50%); overflow: visible; color: #FFF1D6; font-size: 24px; text-shadow: 0 1px 12px #000 }
 html:not(.lit) :is(#mail b, #mail span) { position: static }
 </style>
 </head>
@@ -56,171 +58,223 @@ html:not(.lit) :is(#mail b, #mail span) { position: static }
   <p id="hint" aria-live="polite">Someone should get that.</p>
 </main>
 
-<script id="paint" type="x-shader">#version 300 es
-precision highp float;
+<script id="shared" type="x-shader">
+// Shared by every pass: one camera, one floor, one light.
+precision highp float; precision highp int;
 // Every length below is a pixel of the 1920 x 1080 photograph.
 const vec2 PHOTO = vec2(1920, 1080);
 const vec3 EYE = vec3(1009, 494, 1600);                 // vanishing point of the floor seams; focal length
 const float L = 1462., R = 1726., T = 222., B = 767.;   // the panel, cut from the curtain and its skirting
-const float W = R - L, PAD = 13., WIDE = 1.93; // thickness of the padding; the panel's swing, 110 degrees
-const vec3 WARM = vec3(1, .74, .38);
-uniform sampler2D photo, figure, words; uniform vec2 origin, look; uniform vec3 lamp;
-uniform float scale, high, light, near, turn, sway, ink, held;
-out vec4 color;
+const float W = R - L, WIDE = 1.93;                     // the panel's swing, 110 degrees
+const vec3 WARM = vec3(1, .74, .38), GOLD = vec3(1.0, .66, .30);
+const float FAR = 1000., SIDE = 2085.;                  // the next room: its back wall and right wall
+const vec4 LIT = vec4(1816, 280, 2028, 767);            // the lit doorway in that back wall: left, top, right, bottom
+const vec2 SUN = vec2(2040, 250); const float REACH = 420.; // the light on the stairs, and how far behind that doorway it hangs
+uniform sampler2D photo, figure, folds; uniform vec2 look; uniform vec4 region; uniform float turn, light;
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
 vec3 shot(vec2 q) { return pow(texture(photo, q / PHOTO).rgb, vec3(2.2)); }
 vec3 shotAt(vec2 q, float lod) { return pow(textureLod(photo, q / PHOTO, lod).rgb, vec3(2.2)); }
-// How far the cloth stands out here, read from the photograph: 0 in a valley, 1 on a fold.
-float fold(vec2 q) { q.y = min(q.y, 728.); return clamp(textureLod(photo, q / PHOTO, 2.4).r / (textureLod(photo, q / PHOTO, 6.).r + .03) * .55 - .12, 0., 1.); }
-float lean(vec2 q) { return fold(q + vec2(4, 0)) - fold(q - vec2(4, 0)); } // which way the fold faces
+vec4 pack(vec3 c, float a) { return vec4(sqrt(clamp(c / 1.6, 0., 1.)), a); }   // light, stored so that the darks keep their steps
+vec3 unpack(vec3 c) { return c * c * 1.6; }
+vec2 parallax() { return look * vec2(26, 11); }         // the next room shifts behind the opening as you move
+float standing(vec2 q) { return textureLod(folds, (q - vec2(L - 16., T)) / vec2(W + 32., B - T), 0.).r; } // the relief of the cloth, smooth
 
-// Signed distance to the cut (< 0 inside). It rides over the folds, so it is never a ruled line.
-float cut(vec2 q) {
-  float hang = 2.2 * (noise(vec2(q.y * .021, 3.)) - .5) + 1.1 * (noise(vec2(q.y * .09, 9.)) - .5);
-  float hem = q.y < T + 40. ? 4.5 * fold(vec2(q.x, T)) - 2. : 0.;
-  return max(max(L + hang - q.x, q.x - R - hang * .5), max(T - hem - q.y, q.y - B));
+// The photographed floor, fitted at the threshold: seams 93.4 apart, stripes every 79.3. The planks right of one seam
+// were laid 11 further on, so they go on being, and every joint runs straight through the opening.
+vec3 tiles(float x, float t, float soft) {              // t: towards us from the wall; negative in the next room
+  float u = (x - 1437.7) / 93.4, tri = abs(u - 2. * floor(u * .5 + .5)), laid = mix(-2.4, 8.4, smoothstep(1623.5, 1625.5, x));
+  float w = (t + 88.9 * tri + laid) / 79.3 - .0891, pale = smoothstep(-soft, soft, cos(6.2832 * w));
+  float seam = smoothstep(.02 + soft * .05, 0., abs(u - floor(u + .5))) * smoothstep(.9, .3, soft);
+  vec2 f = vec2(x, t); float vein = noise(f * vec2(.05, .11)) * .6 + noise(f * vec2(.21, .4)) * .4;
+  return mix(vec3(.0145, .0036, .0011), vec3(.108, .0455, .0195), pale) * (.70 + .58 * vein) * (1. - .30 * seam);
 }
-
-/* ---------- The next room: same curtain, same floor, same camera ---------- */
-const float FAR = 1000., SIDE = 2085.;                  // its back wall and right wall
-const vec4 LIT = vec4(1816, 280, 2028, 767);            // the lit doorway in that back wall: left, top, right, bottom
-const vec3 GOLD = vec3(1.0, .66, .30);
-
-// The photographed floor, fitted (seams 93.3 apart, stripes every 80), so it runs on through the opening.
-vec3 tiles(vec2 f, float soft) {                        // f: across, and depth towards us
-  float u = (f.x - 1437.5) / 93.3, tri = abs(u - 2. * floor(u * .5 + .5)), w = (f.y + 90. * tri) / 80. - .0857;
-  float pale = smoothstep(-soft, soft, cos(6.2832 * w)), seam = smoothstep(.0, .02 + soft * .03, abs(fract(u) - .5) * 2. - (1. - .02 - soft * .03));
-  float vein = noise(f * vec2(.05, .11)) * .6 + noise(f * vec2(.21, .4)) * .4;
-  return mix(vec3(.040, .0125, .0058), vec3(.27, .165, .098), pale) * (.68 + .6 * vein) * (1. - .35 * seam);
+// One light falls on both floors: from the stairs, through the far doorway, past the man, and out over our threshold.
+float fallen(float x, float z) {                        // z: depth behind our curtain; negative on our side
+  float back = max(FAR - z, 1.), k = REACH / (REACH + back), pen = 3. + 40. * (1. - k); vec2 d = SUN + (vec2(x, B) - SUN) * k;
+  float m = smoothstep(LIT.x - pen, LIT.x + pen, d.x) * (1. - smoothstep(LIT.z - 30. - pen, LIT.z - 30. + pen, d.x));
+  float man = textureLod(figure, (d - vec2(1790, 262)) / vec2(260, 520), 2.2 + 3.4 * (1. - k)).r;
+  return (m * (1. - .72 * man) * 15. + 1.6 + 7. * exp(-back / 90.)) / (1. + back / 850.);
 }
+</script>
+<script id="raw" type="x-shader">
+/* ---------- The next room, before it is painted: same curtain, same floor, same camera ---------- */
+out vec4 color; in vec2 at;
 // The photographed velvet, hung on the other walls. A clean stretch of it, there and back.
 vec3 hung(float along, float y, float lod) { float k = along / 318.; return shotAt(vec2(1428. + 318. * abs(k - 2. * floor(k * .5 + .5)), clamp(y, 112., 758.)), lod); }
 
-// Up the steps, into the light.
-vec3 landing(vec2 q, vec2 ray, float soft) {
-  float y = 0.; vec3 c = vec3(0); bool hit = false;
-  for (int i = 0; i < 4; i++) {                         // four shallow steps, risers in shade, treads catching it
-    float z = FAR + 26. + float(i) * 58., top = B - 21. * float(i + 1); y = q.y + ray.y * z;
-    if (y > top) { float x = q.x + ray.x * z, worn = .85 + .3 * noise(vec2(x * .06, float(i) * 9.));
-      float lip = smoothstep(top + 5., top, y);
-      c = y < top + 21. ? mix(vec3(.25, .098, .030) * mix(1., .45, (y - top) / 21.), vec3(.74, .39, .135), lip * .9) * worn : vec3(.74, .40, .145) * worn * (.6 + .11 * float(i));
-      c *= .62 + .38 * exp(-pow((x - 2010.) / 170., 2.));
-      hit = true; break; }
+// Through the doorway: a stairwell with a side wall, a ceiling and an end, lit from high on the right.
+vec3 stairwell(vec2 q, vec2 ray) {
+  float side = (2150. - q.x) / max(ray.x, 1e-4), over = ray.y < 0. ? (272. - q.y) / ray.y : 1e5, end = FAR + 800., z = min(end, min(side, over));
+  vec3 P = vec3(q + ray * z, z), c; vec3 to = vec3(2130., 330., FAR + 560.) - P; float glow = 1. / (1. + dot(to, to) / 60000.);
+  if (z == over) c = vec3(.36, .165, .055) * (.12 + 1.1 * glow);
+  else if (z == side) c = vec3(.95, .55, .21) * (.10 + 1.25 * glow);
+  else c = vec3(.98, .60, .25) * (.13 + 1.35 * glow);
+  c *= .86 + .26 * noise(P.xy * .02 + P.z * .013);
+  c *= 1. - .5 * exp(-abs(over - min(side, end)) / 60.) * step(z, end);          // the corners gather shade
+  for (int i = 0; i < 6; i++) {                         // six shallow steps: risers in shade, treads catching it
+    float s = FAR + 30. + float(i) * 58., top = B - 21. * float(i + 1), y = q.y + ray.y * s;
+    if (y > top) { vec2 X = vec2(q.x + ray.x * s, s); vec3 v = vec3(2130., 330., FAR + 560.) - vec3(X.x, y, s); float g = 1. / (1. + dot(v, v) / 90000.);
+      float riser = clamp((y - top) / 21., 0., 1.), lip = smoothstep(5., 0., y - top);
+      c = y < top + 21. ? mix(vec3(.22, .082, .024) * mix(1., .4, riser), vec3(.80, .43, .16), lip * .85) * (.35 + 2.2 * g) : vec3(.80, .44, .165) * (.25 + 2.1 * g);
+      c *= .84 + .3 * noise(vec2(X.x * .05, float(i) * 9.)); break; }
   }
-  if (!hit) {
-    float z = FAR + 470.; y = q.y + ray.y * z; float x = q.x + ray.x * z;
-    vec2 o = (vec2(x, y) - vec2(2165., 400.)) / vec2(215., 300.);
-    float paint = .93 + .12 * noise(vec2(x, y) * .018) + .05 * noise(vec2(x, y) * .07);
-    c = (vec3(1.0, .63, .27) * exp(-dot(o, o) * .75) + vec3(.34, .155, .047)) * paint;           // brightest high on the right, as if from a window
-    c *= 1. - .35 * smoothstep(B - 130., B - 84., y);
-  }
-  return c;
+  return c * vec3(1.75, 1.62, 1.35);
 }
-vec3 room(vec2 q) {
-  vec2 eye = EYE.xy - look * vec2(34, 14), ray = (q - eye) / EYE.z;                  // it shifts behind the opening as you move
+void main() {
+  vec2 q = region.xy + at * region.zw; q += (vec2(noise(q * .09), noise(q * .09 + 40.)) - .5) * 1.6;
+  vec2 eye = EYE.xy - parallax(), ray = (q - eye) / EYE.z;
   float down = ray.y > 0. ? (B - q.y) / ray.y : 1e5, right = (SIDE - q.x) / max(ray.x, 1e-4), up = ray.y < 0. ? (96. - q.y) / ray.y : 1e5;
   float z = min(min(down, right), min(up, FAR)); vec3 P = vec3(q + ray * z, z), c;
-  float back = FAR - z; vec2 door = vec2(LIT.x + LIT.z, 900.) * .5;
+  float back = FAR - z;
   if (z == down) {
-    float tz = max(back, 4.), sky = (atan((LIT.z - P.x) / tz) - atan((LIT.x - P.x) / tz)) / 3.1416 * (1. - tz / sqrt(tz * tz + 237000.));
-    float aim = P.x + (1935. - P.x) * tz / (tz + 330.), pen = 5. + tz * .13;         // the doorway's shape, thrown towards us
-    float beam = smoothstep(LIT.x - pen, LIT.x + pen, aim) * (1. - smoothstep(LIT.z - pen, LIT.z + pen, aim)) * 108900. / ((tz + 330.) * (tz + 330.));
-    vec3 t = tiles(vec2(P.x, -P.z), .22 + z * .0009);
-    c = t * (vec3(.16, .085, .06) + GOLD * (sky * 8. + beam * 5.2 + 1.5 * exp(-P.z / 210.)));
-    vec2 m = vec2(P.x + ray.x * back, B - ray.y * back);                              // waxed here too: the doorway, standing in it
-    vec2 e = max(LIT.xy - m, m - LIT.zw); float blur = 6. + back * .05;
-    c += GOLD * .045 * (1. - smoothstep(-blur, blur, max(e.x, e.y))) * (.75 + .25 * noise(vec2(q.x * .12, q.y * .05)));
-  } else if (z == right) {
-    float g = exp(-back / 210.);
-    c = hung(P.z * .8, P.y, 1.2) * (vec3(.55) + GOLD * 9. * g);
-  } else if (z == up) c = vec3(.0045, .0016, .0010) * (1. + 5. * exp(-back / 120.));
+    c = tiles(P.x, -P.z, .30 + z * .0009) * (1. + WARM * fallen(P.x, P.z));
+    vec2 m = vec2(P.x + ray.x * back, B - ray.y * back), e = max(LIT.xy - m, m - LIT.zw); float blur = 8. + back * .06; // waxed: the doorway, standing in it
+    c += GOLD * .060 * smoothstep(0., 300., z) * (1. - smoothstep(-blur, blur, max(e.x, e.y))) * (.7 + .3 * noise(vec2(q.x * .12, q.y * .05)));
+    c *= 1. - .45 * exp(-(SIDE - P.x) / 40.);
+  } else if (z == right) c = hung(P.z * .8, P.y, 1.2) * (vec3(.55) + GOLD * 9. * exp(-back / 210.)) * (.6 + .4 * smoothstep(B, B - 90., P.y));
+  else if (z == up) c = vec3(.0040, .0011, .0006) * (1. + 9. * exp(-back / 110.));
   else {
-    vec2 e = max(LIT.xy - P.xy, P.xy - LIT.zw); float d = max(e.x, e.y), px = 1.7 / scale + 1.1;
+    vec2 e = max(LIT.xy - P.xy, P.xy - LIT.zw); float d = max(e.x, e.y), px = 2.6, out_ = max(d, 0.);
     vec3 wall = hung(P.x, P.y, 1.3); float f = clamp(wall.r * 26., 0., 1.);
-    wall *= .75 + .5 * exp(-max(d, 0.) / 120.);
-    wall += (wall * 9. + vec3(.030, .0012, .0012) * f) * GOLD * (exp(-max(d, 0.) / 9.) + .28 * exp(-max(d, 0.) / 46.));  // light curls round the opening
-    if (P.y > 742. && d > 0.) wall = vec3(.012, .0045, .002) + GOLD * .05 * exp(-d / 14.);
-
-    // The address, written by the light on the cloth above it.
-    vec2 w = (P.xy + vec2(clamp((texture(photo, vec2(1428. + mod(P.x, 318.), P.y) / PHOTO).r - .15) * 5., -1., 1.), 0) - vec2(1738, 88)) / vec2(372, 186);
-    if (w.x > 0. && w.x < 1. && w.y > 0. && w.y < 1.) {
-      float focus = (1. - ink) * 5.5, core = textureLod(words, w, focus + .35).r;                // it pulls into focus
-      float halo = textureLod(words, w, 3.6 + focus * .4).r * .5 + textureLod(words, w, 5.2).r * .8;
-      float fall = mix(.30, 1.12, smoothstep(.12, .86, w.y)) * (.62 + .5 * f) * (.92 + .14 * noise(P.xy * .11));       // brighter towards its source, broken by the folds
-      wall += ink * (mix(vec3(.86, .36, .10), vec3(1.0, .72, .38), smoothstep(.25, .9, fall)) * core * fall * .95 + (wall * 7. + vec3(.075, .0125, .0035)) * halo);
-    }
+    wall *= .75 + .5 * exp(-out_ / 120.);
+    wall += (wall * 9. + vec3(.030, .0012, .0012) * f) * GOLD * (exp(-out_ / 10.) + .34 * exp(-out_ / 50.));          // light curls round the opening
+    wall *= .55 + .45 * smoothstep(96., 190., P.y);
+    if (P.y > 742.) wall = mix(wall, vec3(.012, .0045, .002) + GOLD * .05 * exp(-out_ / 14.), smoothstep(741., 744., P.y));
     if (d < px) {
-      vec3 in_ = landing(q, ray, 1.);
+      vec3 in_ = stairwell(q, ray);
+      vec2 X = P.xy + ray * 52.;                          // the wall has a thickness: its lit reveal, before the stairs begin
+      in_ = mix(in_, vec3(.62, .30, .10) * (.5 + .5 * noise(P.xy * .05)), smoothstep(1., -1., X.y - LIT.y) * .8);
       // A panelled door stands open on the left of the light.
-      float leafR = LIT.x + 25. + 7. * (P.y - LIT.y) / 487., u = (P.x - LIT.x) / (leafR - LIT.x);
-      if (u < 1.) { float k = fract((P.y - LIT.y - 10.) / 158.), pan = min(min(u - .22, .80 - u) * 26., min(k - .07, .95 - k) * 158.);
-        vec3 leafC = vec3(.066, .023, .0095) * (.7 + .9 * u) * (1. - .45 * smoothstep(3., 0., abs(pan))) + GOLD * (.20 * smoothstep(.86, 1., u) + .055 * smoothstep(2.5, 0., abs(pan - 2.)));
-        in_ = mix(in_, leafC, smoothstep(1.03, .97, u)); }
-      vec2 v = (P.xy - vec2(1790, 262)) / vec2(260, 520); vec3 who = textureLod(figure, v, .9).rgb, wrap = textureLod(figure, v, 3.4).rgb, wide = textureLod(figure, v, 5.).rgb;
+      float leafR = LIT.x + 27. + 9. * (P.y - LIT.y) / 487., u = (P.x - LIT.x) / (leafR - LIT.x);
+      if (u < 1.06) { float k = fract((P.y - LIT.y - 10.) / 158.), pan = min(min(u - .22, .80 - u) * 26., min(k - .07, .95 - k) * 158.);
+        vec3 leafC = vec3(.060, .020, .0080) * (.6 + 1.1 * u) * (1. - .45 * smoothstep(3., 0., abs(pan))) + GOLD * (.26 * smoothstep(.80, 1., u) + .05 * smoothstep(2.5, 0., abs(pan - 2.)));
+        in_ = mix(in_, leafC, smoothstep(1.06, .96, u)); }
+      vec2 v = (P.xy - vec2(1790, 262)) / vec2(260, 520); vec3 who = textureLod(figure, v, 1.9).rgb, wrap = textureLod(figure, v, 3.8).rgb, wide = textureLod(figure, v, 5.2).rgb;
       // The curtain he holds aside: our velvet, with the light coming through its edge.
-      vec3 dr = hung(P.x * 1.9 + P.y * .25, P.y, 1.) * 1.5 + vec3(.012, .0006, .0008); dr += (dr * 16. + vec3(.10, .006, .003)) * pow(1. - wrap.g, 1.5) * 1.5;
+      vec3 dr = hung(P.x * 1.9 + P.y * .25, P.y, 1.) * 1.7 + vec3(.012, .0006, .0008); dr += (dr * 17. + vec3(.12, .010, .004)) * pow(1. - wrap.g, 1.4) * 1.6;
       in_ = mix(in_, dr, who.g);
-      // The man on the steps. Black, but light wraps him, as it does in any photograph.
-      vec3 man = vec3(.0032, .0012, .0008) + GOLD * (.34 * pow(1. - wrap.r, 2.2) + .035 * (1. - wide.r));
+      // The man on the steps, laid in as a painter would: umber, a cooler half-tone, warm light dragged over the edges it strikes.
+      vec2 g = vec2(textureLod(figure, v + vec2(.02, 0), 4.2).r - textureLod(figure, v - vec2(.02, 0), 4.2).r, textureLod(figure, v + vec2(0, .01), 4.2).r - textureLod(figure, v - vec2(0, .01), 4.2).r);
+      float struck = clamp(dot(g, vec2(-1.5, 1.1)) + .10, 0., 1.), drape = noise(vec2(P.x * .16 + P.y * .022, P.y * .012));
+      vec3 man = mix(vec3(.0090, .0034, .0024), vec3(.040, .0135, .0065), drape * drape) + vec3(.55, .25, .075) * struck * pow(1. - wrap.r, .8) * 1.5 + GOLD * .22 * pow(1. - wrap.r, 2.);
+      vec2 face = (v * vec2(260, 520) - vec2(139., 94.)) / vec2(8., 13.), collar = (v * vec2(260, 520) - vec2(131., 118.)) / vec2(15., 3.6);
+      man += vec3(.30, .125, .045) * exp(-dot(face, face)) + vec3(.34, .20, .095) * exp(-dot(collar, collar) * 1.2);   // a cheek and a collar, no more
       in_ = mix(in_, man, who.r);
-      in_ *= 1. - .30 * wide.r * (1. - who.r) * smoothstep(690., 735., P.y);                    // where he stands
+      in_ *= 1. - .42 * wide.r * (1. - who.r) * smoothstep(680., 728., P.y);                    // where he stands
       wall = mix(in_, wall, smoothstep(-px, px, d));
     }
     c = wall;
   }
-  // Air. Dust in the light, thickest near the doorway; the edges fall away into the dark.
-  vec2 h = (P.xy - vec2(1922., 520.)) / vec2(300., 400.); float glow = exp(-dot(h, h) * 1.1) * z / FAR;
-  float drift = .8 + .4 * noise(q * .012 + look * 2.);
-  c = c * (1. - .08 * z / FAR) + vec3(.0125, .0036, .0010) * glow * drift + vec3(.0014, .0001, .0001) * z / FAR;
-  float rim = min(min(q.x - L, R - q.x) * 1.2, q.y - T), eyes = 1. - smoothstep(.12, .8, turn);
-  c *= mix(.42, 1., smoothstep(0., 60., rim));
-  c = c * (1. + 1.2 * eyes) + (vec3(.80, .27, .055) + vec3(.1, .22, .12) * eyes * eyes) * eyes * eyes * (.7 + .3 * drift) * mix(.55, 1., smoothstep(T, B, q.y)); // at first there is only light; then the eye settles
-  return c * light;
+  // The air. Walk along the sight line and gather what the shaft of light leaves in it; the man and the door cut it.
+  float shaft = 0., jitter = hash(gl_FragCoord.xy); const int N = 22;
+  for (int i = 0; i < N; i++) {
+    float s = z * (float(i) + jitter) / float(N), k = REACH / (REACH + FAR - s); vec2 p = q + ray * s, d = SUN + (p - SUN) * k;
+    float pen = 5. + 34. * (1. - k); vec2 e = max(LIT.xy - d, d - (LIT.zw - vec2(30, 0)));
+    float open = smoothstep(pen, -pen, max(e.x, e.y)), man = textureLod(figure, (d - vec2(1790, 262)) / vec2(260, 520), 2.5 + 2.6 * (1. - k)).r;
+    shaft += open * (1. - .85 * man) * (.55 + .9 * noise(p * .010 + s * .004)) / (1. + (FAR - s) / 420.) * z / float(N);
+  }
+  vec2 h = (P.xy - vec2(1935., 470.)) / vec2(230., 330.); float halo = exp(-dot(h, h)) * smoothstep(200., 1000., z);
+  c = c * exp(-z * .00016) + vec3(1., .40, .115) * (shaft * .000060 + halo * .020);
+  color = pack(c, 1.);
 }
-
-// Everything inside the cut, at photo pixel q. Only asked for once the panel has moved.
-vec4 opening(vec2 q) {
-  float inside = cut(q), soft = .8 / scale + .5; if (inside > soft) return vec4(0);
-  float cover = smoothstep(soft, -soft, inside);
-  float loose = smoothstep(0., .14, turn), a = turn * WIDE, c = cos(a), s = sin(a), back = 24. * smoothstep(0., .4, turn);
-  vec2 ray = (q - EYE.xy) / EYE.z;                        // the panel steps back as it turns, as concealed hinges do
-  float h = 0., u, z, y, turned = c + ray.x * s, square = smoothstep(.05, .55, turned); vec2 cloth;
-  for (int i = 0; i < 5; i++) {                           // find the folds, standing off the panel
-    u = (R - s * h - q.x - ray.x * (back - c * h)) / (c + ray.x * s); z = back + u * s - c * h; y = q.y + ray.y * z;
-    float bunch = 24. * loose * (1. - exp(-max(u, 0.) / 34.));                              // cloth gathers at the hinge
-    float drag = sway * (u / W) * (7. + 9. * sin(y * .011 + 1.) * (y - T) / (B - T));         // and trails at the free edge
-    cloth = vec2(R - u - bunch * (1. - .35 * u / W) + drag * loose, y);
-    h = 13. * loose * square * fold(cloth);
+</script>
+<script id="brush" type="x-shader">
+/* ---------- The room again, in oil: three passes of a loaded brush, large to small ---------- */
+out vec4 color; in vec2 at; uniform sampler2D raw;
+vec3 see(vec2 q, float lod) { return unpack(textureLod(raw, (q - region.xy) / region.zw, lod).rgb); }
+float tone(vec2 q, float lod) { return sqrt(dot(see(q, lod), vec3(.5, .4, .1))); }
+void main() {
+  vec2 q = region.xy + at * region.zw, far = parallax() * .385, eye = EYE.xy - parallax(); float px = log2(float(textureSize(raw, 0).x) / region.z);
+  float zf = q.y > eye.y ? min((B - q.y) / ((q.y - eye.y) / EYE.z), FAR) : FAR, loose = smoothstep(60., 620., zf) * (zf < FAR ? .62 : 1.); // at the threshold it is still our own floor
+  vec3 c = see(q, 0.); float high_ = .5;
+  vec3 under = see(q, max(px + 2., 0.)); c = mix(c, under, .55 * loose);
+  float size[3] = float[3](12., 6.4, 3.3);
+  for (int k = 0; k < 3; k++) {
+    float s = size[k]; vec2 grid = (q + far) / s, id0 = floor(grid); vec3 sum = vec3(0); float all = 0., most = 0., rise = 0.;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+      vec2 id = id0 + vec2(i, j), r = vec2(hash(id + float(k) * 17.), hash(id * 1.7 + 5. + float(k) * 9.)); vec2 mid = (id + .2 + .6 * r) * s - far;
+      float o = s * .42, l = px + log2(s) - 1.6; vec2 g = vec2(tone(mid + vec2(o, 0), l) - tone(mid - vec2(o, 0), l), tone(mid + vec2(0, o), l) - tone(mid - vec2(0, o), l));
+      float edge = length(g), calm = (noise(mid * .012 + 3.) - .1) * 2.6; vec2 dir = normalize(mix(vec2(cos(calm), sin(calm)), vec2(-g.y, g.x) / max(edge, 1e-4) * (g.x < 0. ? -1. : 1.), smoothstep(.015, .07, edge)) + 1e-4);
+      if (k == 2 && edge < .035 && r.x > .30) continue;                                        // small strokes only where there is something to say
+      vec2 v = q - mid, e = vec2(dot(v, dir), dot(v, vec2(-dir.y, dir.x))); e.y += e.x * e.x / s * .10 * (r.x - .5);
+      float hair = noise(vec2(e.x * .10 + r.x * 40., e.y * 13. / s + r.y * 90.));             // the bristles
+      float a = smoothstep(1., .72, abs(e.y) / (s * .52) + .42 * (hair - .4)) * smoothstep(1., .74, abs(e.x) / (s * 1.25) + .5 * (hair - .4));
+      vec3 paint = see(mid, l) * (1. + .34 * (r.y - .5)) * (1. + .30 * (hair - .5)) * (1. + vec3(.07, 0., -.12) * (r.x - .5) * 2.);
+      float w = a * exp(5. * hash(id + 31.)); sum += paint * w; all += w; most = max(most, a); rise += w * (.35 + .65 * hair + .35 * smoothstep(.55, .95, abs(e.y) / (s * .52))); // paint piles up at the stroke's edges
+    }
+    float cover = most * loose * (k == 0 ? .92 : .86); if (all > 1e-4) { c = mix(c, sum / all, cover); high_ = mix(high_, clamp(rise / all, 0., 1.), cover); }
   }
-  float hem = 4.5 * fold(vec2(cloth.x, T)) - 2.;
-  bool tall = y > T - hem - 3. && y < B - 2. * loose;
-  float lod = clamp(log2(1. / max(turned, .04)) - .3, 0., 3.5);
-  if (turned > .015 && u > -46. * loose && u < W && tall && z > -20.) {              // the face: the photograph's own velvet, turned and relit
-    u = max(u, 0.); vec3 v = lod > 0. ? shotAt(cloth, lod) : shot(cloth); float f = fold(cloth), g = lean(cloth);
-    v *= mix(1., .42 + .5 * f, loose * min(1., turn * 1.6));                                  // it leaves the corridor's light
-    float into = max(0., sin(a - .25)) , flank = clamp(.35 - g * 1.6, 0., 1.6);
-    vec3 pile = vec3(.030, .0011, .0016) * f * f;                                             // velvet glows at a glancing angle
-    v += (v * 5. + pile * 1.3) * WARM * light * into * flank * (.25 + .75 * smoothstep(0., W, u));
-    v *= 1. - .55 * loose * exp(-u / 16.);                                                    // tucked in at the hinge
-    v += v * WARM * light * loose * 2.5 * exp(-(W - u) / 10.);                                 // light round the free edge
-    return vec4(v, cover);
-  }
-  float edge = (q.x + ray.x * (back + W * s) - (R - W * c)) / (s - ray.x * c), ez = back + W * s + edge * c, ey = q.y + ray.y * ez;
-  if (loose > 0. && edge > 0. && edge < PAD && s - ray.x * c > .02 && ey > T - 2. && ey < B - 3.) { // cloth wrapped over the padding
-    float f = fold(vec2(L + edge * 1.5, ey)); return vec4(vec3(.050, .0020, .0024) * (.35 + f) * (.25 + 2.1 * light * edge / PAD), cover);
-  }
-  // The return of the curtain into the wall: the right side and the head are what this camera can see.
-  float jamb = (R - q.x) / max(ray.x, 1e-5), head = (T - q.y) / min(ray.y, -1e-5), deep = min(jamb, head);
-  if (deep < 24.) { float f = deep == head ? fold(vec2(q.x, T)) : .6;
-    return vec4(vec3(.05, .0019, .0025) * (.4 + .6 * f) * (.12 + light * 2.2 * deep / 24.), cover); }
-  return vec4(room(q), cover);
+  color = pack(c, high_); color.rgb += (hash(gl_FragCoord.xy + 7.) - .5) / 255.;
 }
-vec4 soften(vec2 q) { vec4 a = vec4(0); float r = 1. / scale;
-  for (int i = 0; i < 4; i++) { vec4 d = opening(q + r * (vec2(i & 1, i >> 1) - .5)); a += vec4(d.rgb * d.a, d.a); } return a * .25; }
-
+</script>
+<script id="back" type="x-shader">
+/* ---------- What is behind the panel: the painting, lit, with the panel's own shadow on its floor ---------- */
+out vec4 color; in vec2 at; uniform sampler2D painted;
+void main() {
+  vec2 q = region.xy + at * region.zw, px = 1.1 / region.zw; vec4 m = texture(painted, at); vec3 c = unpack(m.rgb);
+  float rise = textureLod(painted, at + vec2(px.x, -px.y), 0.).a - textureLod(painted, at - vec2(px.x, -px.y), 0.).a;           // raking light across the ridges
+  float eyeY = EYE.y - parallax().y, zf = q.y > eyeY ? max((B - q.y) / ((q.y - eyeY) / EYE.z), 0.) : 1e4, loose = smoothstep(40., 520., zf);
+  float weave = sin(q.x * 2.6) * sin(q.y * 2.6 + 1.6 * floor(mod(q.x * 2.6 / 3.1416, 2.)));
+  c *= 1. + loose * (clamp(rise * 1.05, -.42, .6) + .035 * weave * smoothstep(1.2, 2., float(textureSize(painted, 0).x) / region.z)); c += vec3(.030, .017, .008) * loose * max(rise, 0.) * sqrt(dot(c, vec3(.33)));
+  vec3 veil = unpack(textureLod(painted, at, 4.2).rgb), glow = unpack(textureLod(painted, at, 6.).rgb); // air softens it all by the same amount
+  c = mix(c, veil, .13 * loose) + glow * vec3(1, .50, .20) * .07 * loose;
+  if (zf < FAR) { float x = q.x + (q.x - EYE.x + parallax().x) / EYE.z * zf, a = turn * WIDE; vec2 p = vec2(x - R, zf - 24. * smoothstep(0., .4, turn)), d = vec2(-cos(a), sin(a));
+    float u = clamp(dot(p, d), 0., W), far = length(p - d * u); c *= 1. - .62 * exp(-far / 24.) - .2 * exp(-far / 90.); }
+  float eyes = 1. - smoothstep(.12, .8, turn), rim = min(min(q.x - L, R - q.x) * 1.2, q.y - T);
+  c *= mix(.5, 1., mix(smoothstep(0., 60., rim), 1., smoothstep(420., 0., zf)));
+  c = c * (1. + 1.2 * eyes) + (vec3(.80, .27, .055) + vec3(.1, .22, .12) * eyes * eyes) * eyes * eyes * mix(.55, 1., smoothstep(T, B, q.y)); // at first there is only light; then the eye settles
+  color = pack(c * light, 1.);
+}
+</script>
+<script id="hang" type="x-shader">/* ---------- The panel's velvet: a real sheet of it, 300 x 64 ---------- */
+uniform vec3 sway; uniform vec2 grid; out vec2 cloth; out vec3 form;                           // sway: how hard the cloth trails, near the hinge, midway, and at the free edge
+float lift(float u, float y) {                                                                 // how far it stands off the board
+  float f = standing(vec2(R - u, y)), loose = smoothstep(0., .14, turn), hem = (y - T) / (B - T), k = clamp(u / W, 0., 1.), w = clamp(k * .62 + hem * .38, 0., 1.);
+  float s = mix(mix(sway.x, sway.y, w), mix(sway.y, sway.z, w), w), free = smoothstep(B - 22., B - 210., y), a = turn * WIDE, square = mix(.45, 1., smoothstep(0., .6, cos(a) + .43 * sin(a)));
+  return loose * smoothstep(-1., 16., u) * (13. * f * (1. + 1.2 * exp(-u / 40.)) * mix(.3, 1., free) * square + free * k * (s * (7. + 9. * hem) + abs(s) * 4. * sin(u * .070 + hem * 2.6 + s * 1.4)));
+}
+void main() {
+  float i = (float(gl_InstanceID) + float(gl_VertexID & 1)) / grid.x, y = mix(T, B, float(gl_VertexID >> 1) / grid.y), u0 = i * (W + 18.), over = max(u0 - W, 0.), loose = smoothstep(0., .14, turn);
+  float in_ = min(u0, W), u = in_ - 24. * loose * (1. - exp(-in_ / 34.)) * (1. - in_ / W), h = lift(in_, y), bend = min(over / 9., 1.) * 1.5708;
+  u += 6. * sin(bend) * loose; h -= 6. * (1. - cos(bend)) + max(over - 9., 0.);                // it wraps round the padded edge
+  float a = turn * WIDE, c = cos(a), s = sin(a), z = 24. * smoothstep(0., .4, turn) + u * s - h * c; // the panel steps back as it turns, as concealed hinges do
+  vec2 X = vec2(R - u * c - h * s, y - (y < T + 1. ? 2.5 * loose * standing(vec2(R - in_, T)) : 0.)), q = EYE.xy + (X - EYE.xy) * EYE.z / (EYE.z + z), n = (q - region.xy) / region.zw * 2. - 1.;
+  cloth = vec2(L + abs(R - L - u0), y); form = vec3(standing(vec2(R - in_, y)), (lift(in_ + 2.5, y) - lift(in_ - 2.5, y)) / 5. + sin(bend) * 1.2, in_);
+  gl_Position = vec4(n, clamp(z / 400., -1., 1.), 1.);
+}
+</script>
+<script id="cloth" type="x-shader">in vec2 cloth; in vec3 form; out vec4 color;
+void main() {                                                                                  // the photograph's own velvet, turned and relit
+  float f = form.x, u = form.z, a = turn * WIDE, loose = smoothstep(0., .14, turn), into = max(0., sin(a - .25)), flank = clamp(.35 + form.y * 1.15, 0., 1.6);
+  vec3 v = shot(cloth); v *= mix(1., .42 + .5 * f, loose * min(1., turn * 1.6));               // it leaves the corridor's light
+  v += (v * 5. + vec3(.030, .0011, .0016) * f * f * 1.3) * WARM * light * into * flank * (.25 + .75 * smoothstep(0., W, u));
+  v *= 1. - .55 * loose * exp(-u / 16.);                                                       // tucked in at the hinge
+  v *= 1. - .35 * loose * smoothstep(0., -.5, form.y);                                         // the far side of each fold
+  v += v * WARM * light * loose * 2.5 * exp(-(W - u) / 10.);                                   // light round the free edge
+  color = pack(v, 1.); color.rgb += (hash(gl_FragCoord.xy) - .5) / 255.;
+}
+</script>
+<script id="paint" type="x-shader">
+/* ---------- Our room: the photograph, and what light does to it ---------- */
+out vec4 color; uniform sampler2D deep, title, words; uniform vec4 name; uniform vec2 origin, lamp; uniform float scale, high, near, sway, ink, held;
+// How far the cloth stands out here, read from the photograph: 0 in a valley, 1 on a fold.
+float fold(vec2 q) { q.y = min(q.y, 728.); return clamp(textureLod(photo, q / PHOTO, 2.4).r / (textureLod(photo, q / PHOTO, 6.).r + .03) * .55 - .12, 0., 1.); }
+float lean(vec2 q) { return fold(q + vec2(4, 0)) - fold(q - vec2(4, 0)); } // which way the fold faces
+// Signed distance to the cut (< 0 inside). It rides over the folds, so it is never a ruled line.
+float cut(vec2 q) {
+  float hang = 2.2 * (noise(vec2(q.y * .021, 3.)) - .5) + 1.1 * (noise(vec2(q.y * .09, 9.)) - .5), hem = q.y < T + 40. ? 4.5 * standing(vec2(q.x, T)) - 2. : 0.;
+  return max(max(L + hang - q.x, q.x - R - hang * .5), max(T - hem - q.y, q.y - B));
+}
+vec3 lettering(vec3 c, vec2 a, sampler2D type, float f, vec2 q, float lit, float blur, float on) {
+  float core = blur > 0. ? textureLod(type, a, blur).r : texture(type, a).r;
+  float halo = textureLod(type, a, 4.2 + blur * .3).r * .55 + textureLod(type, a, 5.6).r * .45, edge = min(min(a.x, 1. - a.x), min(a.y, 1. - a.y));
+  float cloth = (.70 + .42 * f) * (.96 + .08 * noise(q * .4));
+  vec3 cream = vec3(1.08, .86, .57) * cloth * lit;
+  return mix(c, cream, core * on * .965) + (c * 1.6 + vec3(.020, .0052, .0022)) * halo * smoothstep(0., .08, edge) * on * lit * (1. - core);
+}
 // How near each thing stands, for the slow drift of the view. The curtain, and so the cut, never moves.
 float closeness(vec2 q) {
   float floorT = q.y > B ? 1. - (B - EYE.y) / (q.y - EYE.y) : 0.;
@@ -235,24 +289,26 @@ void main() {
   vec2 q = origin + vec2(gl_FragCoord.x, high - gl_FragCoord.y) / scale, p = q + look * closeness(q);
   float gap = turn > .82 ? W : W * (1. - cos(turn * WIDE)), wide = smoothstep(0., .3, turn), shut = 1. - smoothstep(0., .10, turn);
   float e = cut(q), side = max(L - q.x, q.x - R), swell = 1. + .75 * near;
-  if (q.y < B - 24. && q.x > 1402.) p.x += (q.x > R - 40. ? -5. * wide : 3. * sway * wide) * exp(-max(side, 0.) / 20.) * step(0., side); // cloth beside the cut is pulled a little
-  vec2 uv = p / PHOTO; vec3 base = shot(p), c = base;
+  if (turn > 0.) p.x += (3. * sway * exp(-abs(q.x - L) / 20.) - 5. * exp(-abs(q.x - R) / 20.)) * wide * smoothstep(1402., 1430., q.x) * smoothstep(T - 90., T + 10., q.y) * smoothstep(B - 26., B - 90., q.y); // cloth beside the cut is pulled a little
+  vec2 uv = p / PHOTO; vec3 base = shot(p), c;
+  float t0 = EYE.z * (1. - (B - EYE.y) / max(q.y - EYE.y, 1.)), x0 = EYE.x + (q.x - EYE.x) * (EYE.z - t0) / EYE.z, sill = wide * smoothstep(24., 9., t0) * smoothstep(L - 1., L + 1., q.x) * smoothstep(R + 1., R - 1., q.x);
+  if (sill > 0. && q.y > B) base = mix(base, tiles(x0, t0, .30), sill);           // open, no skirting stands here to shade the floor: the planks run on through
+  c = base;
   float past = smoothstep(-.32, 0., uv.x) * smoothstep(1.32, 1., uv.x);         // past the photo: its mirror, going dark
   c *= past; base = c;
   bool ground = q.y > B && !(q.x > 1254. && q.x < 1398. && q.y < 786.);
   float t = ground ? max(EYE.z * (1. - (B - EYE.y) / (q.y - EYE.y)), .5) : 0., x = EYE.x + (q.x - EYE.x) * (EYE.z - t) / EYE.z;
 
   if (ground) {
-    float sky = (atan((L + gap - x) / t) - atan((L - x) / t)) / 3.1416 * (1. - t / sqrt(t * t + 297025.));
-    float aim = x + (L + W * .62 - x) * t / (t + 420.), pen = 4. + t * .17;     // the far doorway's light, coming through ours
-    float beam = smoothstep(L - pen, L + pen, aim) * (1. - smoothstep(L + gap - pen, L + gap + pen, aim)) * 176400. / ((t + 420.) * (t + 420.));
+    float through = SUN.x + (x - SUN.x) * (REACH + FAR) / (REACH + FAR + t), pen = 1.5 + t * .10; // where the light on this spot came through our opening
+    float pool = smoothstep(L - pen, L + pen, through) * (1. - smoothstep(L + gap - pen, L + gap + pen, through)) * exp(-t / 520.);
+    float spill = (atan((L + gap - x) / (t + 2.)) - atan((L - x) / (t + 2.))) / 3.1416 * exp(-t / 260.);
     float crack = (atan((R - x) / (t + 3.)) - atan((L - x) / (t + 3.))) / 3.1416 * (9. / (t + 7.) + 15.4 / (t + 60.)); // a slot, seen from the tiles
-    c += base * WARM * light * ((sky * 11. + beam * 8.5) * wide + crack * 5. * swell * shut);  // multiplied into the tiles: dark stays dark
-    float far = q.y - B, wax = exp(-far / 130.) * (.55 + .45 * noise(vec2(q.x * .5, q.y * .06)));
-    if (turn > 0.) { vec4 m = vec4(0);                                          // waxed: a soft standing reflection
-      for (int i = 0; i < 6; i++) { float h = hash(q + float(i) * 7.3) - .5, j = (float(i) + .5) / 6. - .5;
-        vec4 d = opening(vec2(q.x + j * (3. + far * .10) + h * 2., 2. * B - q.y + h * far * .22)); m += vec4(d.rgb * d.a, d.a); }
-      c += m.rgb / 6. * vec3(1, .84, .62) * wax * .11 * wide; }
+    c += base * WARM * light * ((pool * fallen(x, -t) + spill * 1.8 * smoothstep(0., 90., t)) * wide + crack * 5. * swell * shut);  // multiplied into the tiles: dark stays dark
+    float far = q.y - B, wax = exp(-far / 130.) * (.55 + .45 * noise(vec2(q.x * .12, q.y * .06)));
+    if (turn > 0.) { vec2 m = vec2(q.x, 2. * B - q.y), u = (m - region.xy) / region.zw;             // waxed: a soft standing reflection
+      float in_ = smoothstep(L - 2. - far * .1, L + 2. + far * .1, m.x) * smoothstep(R + 2. + far * .1, R - 2. - far * .1, m.x);
+      if (u.y > 0.) c += unpack(textureLod(deep, u, log2(1. + far * .20 * scale)).rgb) * vec3(1, .84, .62) * in_ * wax * .10 * wide * smoothstep(0., 14., far); }
     vec2 k = vec2(q.x - L, q.x - R) / (4. + far * .10);
     c += (base * 3. + .012) * WARM * light * shut * wax * swell * dot(exp(-k * k), vec2(1)) * .5; // and of the two upright seams
   } else if (q.x > 1100.) {
@@ -266,19 +322,37 @@ void main() {
     float out_ = max(e, 0.), lit = q.x < L ? 1. : .5;                           // open: the cut edge, and what stands near it
     c += base * (5.5 * exp(-out_ / 9.) + 1.3 * exp(-out_ / 120.)) * WARM * face * light * wide * lit * step(0., e);
   }
-  // The light you carry. It hangs in front of the room and wakes whatever faces it.
+  // The light you carry. Unfold the room so the floor runs on down from the wall: then it slides from velvet to tile without a jump.
+  float lent = 0.;
   if (held > 0.) {
-    float chair = smoothstep(1., .8, length((q - vec2(600, 770)) / vec2(235, 215)));
-    vec3 at = ground ? mix(vec3(x, B, -t), vec3(q, -150.), chair) : vec3(q, q.x < 850. && q.y > 540. ? -120. : 0.), to = lamp - at;
-    float near2 = 1. / (1. + dot(to, to) / 40000.); vec2 g = slope(p);
-    float face = clamp(.62 - dot(g, normalize(to.xy + 1e-3)) * (ground ? .3 : 1.5), .1, 1.8);
-    c += base * vec3(1, .83, .62) * held * near2 * face * (ground ? 1.5 : 2.9) * (1. - wide * step(e, 0.));
+    vec2 here = vec2(mix(q.x, x0, smoothstep(B, B + 30., q.y)), q.y < B ? q.y : B + t0 * .8), to = lamp - here; float d2 = dot(to, to);
+    lent = held * (.62 * exp(-d2 / 76000.) + .38 / (1. + d2 / 210000.));          // a broad soft pool, no core, no edge
+    float raking = sqrt(d2) / (sqrt(d2) + 90.), face = clamp(.66 - dot(slope(p), to / (sqrt(d2) + 1e-3)) * raking * (ground ? .25 : 1.25), .15, 1.7);
+    c += base * vec3(1, .82, .60) * lent * face * (ground ? 1.05 : 1.9) * (1. - wide * step(e, 0.));
   }
   // With the door open, its light finds its way across the whole room.
   if (wide > 0.) { vec2 to = vec2(L, 560.) - q; c += base * WARM * light * wide * .42 * exp(-length(to) / 620.) * clamp(.7 - dot(slope(p), normalize(to)) * 1.2, .1, 1.8) * step(0., e); }
-  if (turn > 0.) { vec4 d = soften(q); c = c * (1. - d.a) + d.rgb; }
+  if (turn > 0.) {
+    vec2 u = (q - region.xy) / region.zw, v = clamp(u, .02, .98); float soft = .8 / scale + .35, edge = q.y > B - 8. ? max(L - q.x, q.x - R) : e, cover = smoothstep(soft, -soft, edge) * smoothstep(B + max(7. * wide, soft), B, q.y);
+    if (cover > 0.) {
+      vec3 d = unpack(textureLod(deep, u, 0.).rgb); float a = turn * WIDE, s = sin(a), k = cos(a), back = 24. * smoothstep(0., .4, turn);
+      vec2 ray = (q - EYE.xy) / EYE.z; float leaf = back + s * clamp((R - q.x - ray.x * back) / max(k + ray.x * s, .02), 0., W);
+      float jamb = (R - q.x) / max(ray.x, 1e-5), head = (T - q.y) / min(ray.y, -1e-5), deep_ = min(jamb, head), f = head < jamb ? standing(vec2(q.x, T)) : standing(vec2(R + 14. - deep_ * 1.6, q.y)); // the curtain, returned into the wall
+      d = mix(d, vec3(.034, .0011, .0008) * (.3 + .7 * f) * (.10 + light * 1.7 * clamp(deep_ / 24., 0., 1.)), smoothstep(1.5, -1.5, deep_ - min(24., leaf)) * smoothstep(0., .04, turn) * smoothstep(1., -1., q.y + ray.y * deep_ - B));
+      c = mix(c, d, cover);
+    }
+    vec3 spill = unpack(textureLod(deep, v, 5.5).rgb); c += spill * vec3(1, .60, .28) * (base * 5. + .010) * wide * exp(-length((u - v) * region.zw) / 70.) * step(0., e); // and its glow, in our air
+  }
   float haze = .0022 * shut * swell * exp(-abs(e) / 14.) + wide * (.0022 * exp(-max(0., max(L - q.x, max(q.x - L - gap, max(T - q.y, q.y - B)))) / 60.) + .0012 * exp(-length((q - vec2(1500, 700)) / vec2(520, 330))));
   c += vec3(1, .36, .14) * light * haze * (.8 + .4 * noise(q * .008));          // air, on our side
+  // Both lines of type are the same thing: Jean-Luc, thrown on velvet as light, folds and pile showing through.
+  vec2 nap = vec2(lean(p) * 2.2, 0), a = (q + nap - name.xy) / name.zw;
+  if (min(a.x, a.y) > 0. && max(a.x, a.y) < 1.) c = lettering(c, a, title, fold(p), q, 1. - held * .20 + lent * .42, 0., 1.);
+  if (ink > 0. && e < 0.) {
+    vec2 ray = (q - EYE.xy + parallax()) / EYE.z, P = q + ray * FAR; float k = P.x / 318.; k = 1428. + 318. * abs(k - 2. * floor(k * .5 + .5));
+    vec2 b = (P + vec2(lean(vec2(k, clamp(P.y, 112., 728.))) * 2.2, 0) - vec2(1738, 88)) / vec2(372, 186);
+    if (min(b.x, b.y) > 0. && max(b.x, b.y) < 1.) c = lettering(c, b, words, fold(vec2(k, clamp(P.y, 112., 728.))), q, (.80 + .26 * smoothstep(.2, .85, b.y)) * (1. - held * .12) + lent * .30, (1. - ink) * 4.5, ink);
+  }
   float added = clamp(dot(abs(c - base), vec3(4)), 0., 1.);
   c = mix(c, 1. - .22 * exp(-(c - .78) / .22), step(.78, c) * step(.001, added)); // highlights roll off, as on film
   c = pow(max(c, 0.), vec3(1. / 2.2));
@@ -286,10 +360,11 @@ void main() {
   color = vec4(c, 1);
 }
 </script>
+
 <script>
 (() => {
   const root = document.documentElement, $ = id => document.getElementById(id);
-  const photo = $('scene'), room = $('room'), knob = $('knob'), mail = $('mail'), hint = $('hint'), name = document.querySelector('h1');
+  const photo = $('scene'), room = $('room'), knob = $('knob'), mail = $('mail'), hint = $('hint'), title = document.querySelector('h1');
   const still = matchMedia('(prefers-reduced-motion: reduce)'), { min, max, abs, exp, round, hypot } = Math;
   const clamp = (n, lo = 0, hi = 1) => max(lo, min(hi, n));
   const gl = room.getContext('webgl2', { alpha: false, antialias: false });
@@ -299,7 +374,9 @@ void main() {
   const DOOR = { l: 1462, r: 1726, t: 222, b: 767 };                 // the panel
   const CLEAR = { l: 1464, r: 1692, t: 224, b: 765 };                // what you see through it, fully open
   const MARGIN = 56;                                                 // enough curtain either side to hide in
-  let at, set;
+  const REGION = { x: 1440, y: 200, w: 310, h: 575 };                // the part of the picture that can show the next room
+  const lines = [['HELLO', 108, 240], ['@ANDREATIVE.COM', 156, 306]];  // text, baseline, width; its size is added when it is set
+  let at, set, stage, fine = 1;
   function frame() {
     const w = innerWidth, h = innerHeight;
     // Cover the window, but never crop so hard that the door can't stand up in it.
@@ -310,12 +387,14 @@ void main() {
     x = min(x, DOOR.l - MARGIN);
     if (seenH < 1080) y = min(max(y, DOOR.b + 60 - seenH), DOOR.t - (h > w ? 118 : 54));
     at = { x, y, s };
-    const dpr = min(devicePixelRatio || 1, 2, Math.sqrt(3.4e6 / (w * h)));
-    room.width = round(w * dpr); room.height = round(h * dpr); gl.viewport(0, 0, room.width, room.height);
-    set('origin', x, y); set('scale', s * dpr); set('high', room.height);
+    const dpr = max(min(devicePixelRatio || 1, 3, Math.sqrt(5.6e6 / (w * h))) * fine, min(1, devicePixelRatio || 1));
+    room.width = round(w * dpr); room.height = round(h * dpr); 
+    stage(x, y, s * dpr);
     const put = (el, b) => Object.assign(el.style, { transform: `translate(${(b.l - x) * s}px, ${(b.t - y) * s}px)`, width: (b.r - b.l) * s + 'px', height: (b.b - b.t) * s + 'px' });
     put(mail, CLEAR); put(knob, open ? { ...DOOR, l: CLEAR.r } : DOOR);
-    [[mail.firstElementChild, 26, 78], [mail.lastElementChild, 92, 27.2]].forEach(([el, top, size]) => Object.assign(el.style, { top: top * s + 'px', fontSize: size * s + 'px' }));
+    // The letters' own bounds on the far curtain, seen from here.
+    lines.forEach(([, base, wide, size], i) => { const k = 1600 / 2600, u = v => (1009 + (1738 + v - 1009) * k - CLEAR.l) * s, t = v => (494 + (88 + v - 494) * k - CLEAR.t) * s, cap = size * .68;
+      Object.assign(mail.children[i].style, { left: u(186 - wide / 2) + 'px', top: t(base - cap) + 'px', width: wide * k * s + 'px', height: cap * k * s + 'px' }) });
     seen = '';
   }
 
@@ -331,19 +410,47 @@ void main() {
     g.fillStyle = '#F00'; `M129 70 C138 69 145 74 147 82 C148 86 149 89 151 92 C150 94 149 95 149 98 C149 103 147 107 141 108 C143 110 144 111 144 113 L152 116 C152 119 149 121 145 121 L115 122 C111 121 110 118 113 116 L119 113 C113 112 110 107 111 100 C109 90 112 73 129 70 Z
 M118 119 L146 119 C156 121 163 125 168 132 C173 139 178 149 183 157 C189 154 195 149 200 144 C203 140 206 137 209 139 C212 141 211 146 208 149 C203 156 196 166 189 173 C184 177 178 177 174 172 C168 165 163 158 159 151 C158 172 155 194 153 212 C156 220 159 226 161 232 C152 238 116 238 106 232 C108 210 108 180 106 160 C104 140 108 124 118 119 Z
 M108 228 C124 222 146 222 160 229 C170 246 180 268 184 288 C186 299 184 309 178 315 L180 318 C184 334 183 350 178 366 C174 380 172 392 172 403 C177 408 185 411 192 415 C194 418 192 421 188 421 L163 421 C160 420 160 415 161 409 C162 394 160 380 158 366 C156 350 156 334 158 320 L156 316 C147 303 139 288 133 274 C133 292 132 310 128 325 L129 328 C132 344 129 362 124 378 C120 394 118 408 118 423 C120 431 120 437 117 441 C109 446 99 450 89 452 C83 453 80 449 84 446 C92 441 99 436 103 429 C105 412 103 396 101 380 C98 362 98 344 102 330 L101 326 C97 296 100 256 108 228 Z
-M116 120 C103 123 97 133 94 148 C89 178 86 212 80 246 C75 276 68 306 60 330 C70 341 86 347 103 347 C106 348 108 346 108 343 C112 310 120 270 126 236 C130 200 128 150 122 121 Z`.split('Z').forEach(part => g.fill(new Path2D(part)));
+M116 120 C103 123 97 133 94 148 C89 178 86 212 80 246 C75 276 68 306 60 330 C70 341 86 347 103 347 C106 348 108 346 108 343 C112 310 120 270 126 236 C130 200 128 150 122 121 Z`.split('Z').forEach(part => { if (part.trim()) { const p = new Path2D(part + 'Z'); g.fill(p); g.strokeStyle = '#F00'; g.lineWidth = 2; g.lineJoin = 'round'; g.stroke(p) } });
   });
-  const words = () => draw(372, 186, 3, g => {
-    g.fillStyle = '#FFF'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-    const line = (text, y, wide, track) => { g.letterSpacing = '0px'; g.font = '700 100px "Jean-Luc", "Helvetica Neue", Arial, sans-serif';
-      const size = 100 * (wide - track * (text.length - 1)) / g.measureText(text).width; g.font = g.font.replace('100px', size + 'px'); g.letterSpacing = track + 'px'; g.fillText(text, 186 + track / 2, y); };
-    line('HELLO', 108, 236, 9); line('@ANDREATIVE.COM', 156, 306, 2.4);
-  });
+  // Set a line of Jean-Luc by hand, pair by pair, so that every browser spaces it alike. Returns its width in ems.
+  function type(g, text, x, y, size, track = .02) {
+    g.fillStyle = '#FFF'; g.textBaseline = 'alphabetic'; g.font = `700 ${size}px "Jean-Luc", "Helvetica Neue", Arial, sans-serif`;
+    const from = x, w = t => g.measureText(t).width;
+    [...text].forEach((ch, i, all) => { g.fillText(ch, x, y); x += (all[i + 1] ? w(ch + all[i + 1]) - w(all[i + 1]) : w(ch)) + size * track });
+    return x - from - size * track;
+  }
+  const words = () => draw(372, 186, 4, g => lines.forEach(line => {
+    const [text, y, wide] = line, size = line[3] = 100 * wide / type(g, text, 0, -999, 100); type(g, text, 186 - wide / 2, y, size);
+  }));
+  const EM = 256, PAD = 120, NAME = { w: 2048, h: 512, base: 340 };  // the name, 256 to the em
+  const name = () => draw(NAME.w, NAME.h, 1, g => type(g, title.textContent, PAD, NAME.base, EM));
+  function placeName(x, y, s) {                                      // laid exactly where the page sets its heading
+    const css = getComputedStyle(title), em = parseFloat(css.fontSize), b = title.getBoundingClientRect(), g = document.createElement('canvas').getContext('2d');
+    g.font = `700 ${em}px "Jean-Luc"`; const m = g.measureText('A'), up = m.fontBoundingBoxAscent ?? em * .8, dn = m.fontBoundingBoxDescent ?? em * .2, k = em / EM / s;
+    const base = b.top + (b.height - up - dn) / 2 + up;
+    return b.width ? [x + b.left / s - PAD * k, y + base / s - NAME.base * k, NAME.w * k, NAME.h * k] : [-9e3, 0, 1, 1];
+  }
+  // The relief of the velvet, read once from the photograph and smoothed until it is a surface, not a row of pixels.
+  function relief() {
+    const w = 296, h = 545, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(photo, DOOR.l - 16, DOOR.t, w, h, 0, 0, w, h);
+    const px = g.getImageData(0, 0, w, h).data; let a = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) a[i] = px[min(i, w * 505 + i % w) * 4] / 255;      // the skirting takes the fold above it
+    const blur = (src, sigma, dx, dy) => { const n = Math.ceil(sigma * 2.6), out = new Float32Array(w * h), k = []; let sum = 0;
+      for (let j = -n; j <= n; j++) sum += k[j + n] = exp(-j * j / (2 * sigma * sigma));
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = 0; for (let j = -n; j <= n; j++) v += k[j + n] * src[clamp(y + j * dy, 0, h - 1) * w + clamp(x + j * dx, 0, w - 1)]; out[y * w + x] = v / sum }
+      return out };
+    a = blur(a, 22, 0, 1); const wide = blur(a, 24, 1, 0); a = blur(a, 3.2, 1, 0);
+    return { w, h, data: a.map((v, i) => { const t = clamp(v / (wide[i] + .02) * .8 - .35); return t * t * (3 - 2 * t) }) };
+  }
 
   /* ---------- Time ---------- */
   let turn = 0, speed = 0, target = 0, open = false, light = 0, ink = 0, last = 0, rang = 0, quiet = 0, seen = '', queued = 0, nap = 0;
-  // The light you carry: where it is, where it's going, how near it has come to the panel.
-  const hand = { x: 1200, y: 500, z: -230, tx: 1200, ty: 500, on: 0, want: 0, near: 0, focus: false }, look = { x: 0, y: 0, tx: 0, ty: 0 };
+  // The light you carry: where it is, how fast it is moving, where it's going, how near it has come to the panel.
+  const hand = { x: 1200, y: 500, vx: 0, vy: 0, tx: 1200, ty: 500, on: 0, want: 0, near: 0, focus: false }, look = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0 };
+  const hem = { a: 0, va: 0, b: 0, vb: 0, c: 0, vc: 0 };             // the cloth, trailing the board: each part follows the one before it
+  const STEP = 1 / 240; let owed = 0, pace = 0;
+  const pull = (o, k, to, w, z = 1) => { o['v' + k] += ((to - o[k]) * w * w - 2 * z * w * o['v' + k]) * STEP; o[k] += o['v' + k] * STEP };
   function ring(now) { // two seconds on, four seconds off. Off is off: the photograph, untouched.
     if (still.matches) return .6;
     if (now < rang) return 0;
@@ -352,33 +459,38 @@ M116 120 C103 123 97 133 94 148 C89 178 86 212 80 246 C75 276 68 306 60 330 C70 
   }
   function tick(now) {
     queued = 0;
-    const dt = min(.032, max(0, now - last) / 1000), ease = k => still.matches ? 1 : 1 - exp(-dt * k); last = now;
+    const dt = min(.05, max(0, now - last) / 1000), ease = k => still.matches ? 1 : 1 - exp(-dt * k); last = now;
     let moving = false; const glide = (o, key, to, k, tiny) => { const d = to - o[key]; if (abs(d) < tiny) o[key] = to; else { o[key] += d * ease(k); moving = true } };
+    const rest = (o, k, to, tiny) => { if (abs(to - o[k]) + abs(o['v' + k]) * .1 < tiny) { o[k] = to; o['v' + k] = 0 } else moving = true };
 
     target = open ? 1 : 0;
-    if (still.matches) { turn = target; speed = 0 }
-    else for (let i = 0; i < 4; i++) { speed += ((target - turn) * 27 - speed * 9.6) * dt / 4; turn += speed * dt / 4 }
-    if (turn < 0) { turn = 0; speed = 0 }                            // it stops flush with the curtain
+    if (still.matches) { turn = target; speed = 0; hem.a = hem.b = hem.c = 0; hand.x = hand.tx; hand.y = hand.ty }
+    else for (owed += dt; owed >= STEP; owed -= STEP) {              // the same small steps at any frame rate, so nothing judders
+      speed += ((target - turn) * 27 - speed * 9.6) * STEP; turn += speed * STEP;
+      if (turn < 0) { turn = 0; speed = 0 }                          // it stops flush with the curtain
+      pull(hem, 'a', clamp(speed / 2.2, -1, 1), 20, .8); pull(hem, 'b', hem.a, 13, .5); pull(hem, 'c', hem.b, 10, .42);
+      pull(hand, 'x', hand.tx, 24); pull(hand, 'y', hand.ty, 24);    // it glides, about a twelfth of a second behind your hand
+      pull(look, 'x', look.tx, 11); pull(look, 'y', look.ty, 11);
+    }
     if (abs(target - turn) + abs(speed) < .0006) { turn = target; speed = 0 }
-
-    glide(hand, 'x', hand.tx, 4.5, .15); glide(hand, 'y', hand.ty, 4.5, .15); glide(hand, 'on', hand.want, 2.4, .003);
-    glide(look, 'x', look.tx, 2.6, .0015); glide(look, 'y', look.ty, 2.6, .0015);
+    if (turn === 0) hem.a = hem.b = hem.c = hem.va = hem.vb = hem.vc = 0;
+    else ['a', 'b', 'c'].forEach(k => rest(hem, k, 0, .003));
+    rest(hand, 'x', hand.tx, .1); rest(hand, 'y', hand.ty, .1); rest(look, 'x', look.tx, .001); rest(look, 'y', look.ty, .001);
+    glide(hand, 'on', hand.want, hand.want ? 6 : 2.6, .003);
     const away = hypot(max(DOOR.l - hand.x, 0, hand.x - DOOR.r), max(DOOR.t - hand.y, 0, hand.y - DOOR.b));
     glide(hand, 'near', open ? 0 : hand.focus ? 1 : hand.on * clamp(1 - away / 420) ** 1.6, 5, .003);
 
     const busy = open || turn > .04, goal = busy ? 1 : max(ring(now), hand.near * .92);
     light = busy || now < quiet ? light + (goal - light) * ease(8) : max(goal, light - dt * 3.2);
     if (abs(goal - light) < .003) light = goal;
-    const lines = open ? clamp((turn - .84) / .1) : 0; ink = still.matches ? lines : lines ? min(lines, ink + dt / 1.5) : max(0, ink - dt * 5);
+    const lines = open ? clamp((turn - .93) / .06) : 0; ink = still.matches ? lines : lines ? min(lines, ink + dt / 1.5) : max(0, ink - dt * 5);
 
-    const key = [turn, light, ink, hand.x, hand.y, hand.on, hand.near, look.x, look.y].map(n => n.toFixed(4)).join();
+    root.classList.toggle('read', ink > .9);
+    const key = [turn, light, ink, hand.x, hand.y, hand.on, hand.near, look.x, look.y, hem.a, hem.b, hem.c].map(n => n.toFixed(4)).join();
     if (key !== seen) {
       seen = key;
-      set('turn', turn); set('light', light); set('ink', ink * ink * (3 - 2 * ink)); set('sway', still.matches ? 0 : clamp(speed / 2.2, -1, 1));
-      set('lamp', hand.x, min(hand.y, 690), hand.y > 767 ? -230 - 1600 * (1 - 273 / (hand.y - 494)) * .8 : -230); set('held', hand.on); set('near', hand.near); set('look', look.x, look.y);
-      if (hand.on) { const b = name.getBoundingClientRect(); name.style.setProperty('--lx', (hand.x - at.x) * at.s - b.left + 'px'); name.style.setProperty('--ly', (hand.y - at.y) * at.s - b.top + 'px') }
-      name.style.transform = look.x || look.y ? `translate(${(-look.x * 7).toFixed(2)}px, ${(-look.y * 5).toFixed(2)}px)` : '';
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      stage.draw({ turn, light, ink: [ink * ink * (3 - 2 * ink)], sway: [hem.a], hem: [hem.a, hem.b, hem.c], held: [hand.on], near: [hand.near], look: [look.x, look.y],
+        lamp: [hand.x, hand.y < 767 ? hand.y : 767 + .8 * 1600 * (1 - 273 / (hand.y - 494))] });
     }
     const p = (now - rang) / 1000, s = p < 0 ? p + 6 : p % 6, ringing = !open && !still.matches && p >= 0 && s < 2.5;
     if (moving || turn !== target || speed || light !== goal || (ink > 0 && ink < 1) || (lines && ink < 1) || ringing) wake();
@@ -413,48 +525,94 @@ M116 120 C103 123 97 133 94 148 C89 178 86 212 80 246 C75 276 68 306 60 330 C70 
   knob.addEventListener('blur', () => { hand.focus = false; wake() });
   addEventListener('keydown', e => { if (e.key === 'Escape' && open) toggle(false, true) });
 
+  // Mail only opens for a press and release that both land on the letters, without a drag between them.
+  let press = null;
+  addEventListener('pointerdown', e => { press = { x: e.clientX, y: e.clientY, on: mail.contains(e.target) } }, true);
+  mail.addEventListener('click', e => { if (set && e.detail && !(press?.on && hypot(e.clientX - press.x, e.clientY - press.y) < 8)) e.preventDefault() });
+
   // Follow the mouse, or a finger being drawn across the glass.
   function follow(e) {
     if (!set) return;
     hand.tx = at.x + e.clientX / at.s; hand.ty = at.y + e.clientY / at.s;
-    if (!hand.want) { if (hand.on < .01) { hand.x = hand.tx; hand.y = hand.ty } hand.want = 1; root.classList.toggle('follow', !still.matches) }
+    if (!hand.want) { if (hand.on < .01) { hand.x = hand.tx; hand.y = hand.ty; hand.vx = hand.vy = 0 } hand.want = 1 }
     if (still.matches) { hand.want = 0; hand.focus = !open && e.pointerType !== 'touch' && e.target === knob } // no travelling light: the seam answers, once, when you arrive
     else { look.tx = clamp(e.clientX / innerWidth * 2 - 1, -1, 1); look.ty = clamp(e.clientY / innerHeight * 2 - 1, -1, 1) }
     wake();
   }
-  const rest = () => { hand.want = 0; look.tx = look.ty = 0; if (still.matches) hand.focus = false; wake() };
+  const leave = () => { hand.want = 0; look.tx = look.ty = 0; if (still.matches) hand.focus = false; wake() };
   addEventListener('pointermove', follow, { passive: true });
   addEventListener('pointerdown', follow, { passive: true });
-  addEventListener('pointerup', e => e.pointerType !== 'mouse' && rest());
-  addEventListener('pointercancel', rest);
-  root.addEventListener('pointerleave', rest);
+  addEventListener('pointerup', e => e.pointerType !== 'mouse' && leave());
+  addEventListener('pointercancel', leave);
+  root.addEventListener('pointerleave', leave);
   addEventListener('resize', () => { if (set) { frame(); wake() } });
-  still.addEventListener('change', () => { rest(); if (set) { frame(); ask(0) } });
+  still.addEventListener('change', () => { leave(); if (set) { frame(); ask(0) } });
 
   /* ---------- Start once the photograph is decoded ---------- */
   function develop() {
-    const prog = gl.createProgram(), full = '#version 300 es\nvoid main() { gl_Position = vec4(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1, 0, 1); }';
-    [[gl.VERTEX_SHADER, full], [gl.FRAGMENT_SHADER, $('paint').textContent]].forEach(([kind, src]) => {
-      const s = gl.createShader(kind); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(prog, s);
-    });
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return console.warn(gl.getAttachedShaders(prog).map(s => gl.getShaderInfoLog(s)).join('\n'));
-    gl.useProgram(prog);
-    [['photo', photo, gl.MIRRORED_REPEAT], ['figure', figure(), gl.CLAMP_TO_EDGE], ['words', words(), gl.CLAMP_TO_EDGE]].forEach(([key, image, edge], i) => {
-      gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, edge); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, edge);
-      gl.uniform1i(gl.getUniformLocation(prog, key), i);
-    });
-    const loc = {}; set = (k, ...v) => gl[`uniform${v.length}f`](loc[k] ??= gl.getUniformLocation(prog, k), ...v);
-    rang = performance.now() + 1000; last = performance.now();
+    const src = id => $(id).textContent, full = '#version 300 es\nout vec2 at; void main() { vec2 p = vec2(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1); at = p * .5 + .5; gl_Position = vec4(p, 0, 1); }';
+    const top = src('shared').trim(), UNIT = { photo: 0, figure: 1, folds: 2, words: 3, title: 4, raw: 5, painted: 6, deep: 7 };
+    const make = (vert, frag) => {
+      const prog = gl.createProgram();
+      [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, HEAD + top + '\n' + src(frag)]].forEach(([kind, text]) => { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(prog, s) });
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw Error(frag + '\n' + gl.getAttachedShaders(prog).map(s => gl.getShaderInfoLog(s)).join('\n'));
+      const loc = {}, find = k => k in loc ? loc[k] : loc[k] = gl.getUniformLocation(prog, k);
+      gl.useProgram(prog); for (const k in UNIT) gl.uniform1i(find(k), UNIT[k]);
+      return (vals = {}) => { gl.useProgram(prog); for (const k in vals) { const v = [].concat(vals[k]); if (find(k)) gl[`uniform${v.length}f`](find(k), ...v) } };
+    };
+    const HEAD = '#version 300 es\n';
+    const pass = { raw: make(full, 'raw'), brush: make(full, 'brush'), back: make(full, 'back'), cloth: make(HEAD + top + '\n' + src('hang'), 'cloth'), paint: make(full, 'paint') };
+    const texture = (key, edge = gl.CLAMP_TO_EDGE) => {
+      const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + UNIT[key]); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, edge); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, edge); return t;
+    };
+    const image = (key, img, edge) => { texture(key, edge); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D) };
+    image('photo', photo, gl.MIRRORED_REPEAT); image('figure', figure()); image('words', words()); image('title', name());
+    const r = relief(); texture('folds'); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, r.w, r.h, 0, gl.RED, gl.FLOAT, r.data); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+
+    // Off to the side: the next room, painted once and kept; then the velvet panel hung in front of it, with clean edges.
+    const COLS = 300, ROWS = 64, layer = {}; let w = 0, h = 0, area = [], stale = '';
+    ['raw', 'painted', 'deep'].forEach(k => layer[k] = { tex: texture(k), fbo: gl.createFramebuffer() });
+    const sheet = gl.createFramebuffer(), ink4 = gl.createRenderbuffer(), depth = gl.createRenderbuffer(), many = min(4, gl.getParameter(gl.MAX_SAMPLES));
+    const fresh = key => { gl.activeTexture(gl.TEXTURE0 + UNIT[key]); gl.generateMipmap(gl.TEXTURE_2D) };
+    const onto = (fbo, a, b) => { gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, a, b) };
+    const quad = () => gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // A texture may not be read while it is being drawn, so set it down first.
+    const drawInto = (key, shader, vals) => { const u = gl.TEXTURE0 + UNIT[key]; gl.activeTexture(u); gl.bindTexture(gl.TEXTURE_2D, null); onto(layer[key].fbo, w, h); shader(vals); quad(); gl.activeTexture(u); gl.bindTexture(gl.TEXTURE_2D, layer[key].tex); fresh(key) };
+    let place = {};
+    stage = (x, y, s) => {
+      const i = Math.floor((REGION.x - x) * s), j = Math.floor((REGION.y - y) * s); // on the screen's own pixel grid, so nothing is resampled
+      const nw = Math.ceil(REGION.w * s), nh = Math.ceil(REGION.h * s); area = [x + i / s, y + j / s, nw / s, nh / s]; stale = '';
+      if (nw !== w || nh !== h) {
+        w = nw; h = nh;
+        for (const k in layer) { gl.activeTexture(gl.TEXTURE0 + UNIT[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, layer[k].fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, layer[k].tex, 0); gl.generateMipmap(gl.TEXTURE_2D) }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, sheet);
+        [[ink4, gl.RGBA8, gl.COLOR_ATTACHMENT0], [depth, gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]].forEach(([b, kind, spot]) => { gl.bindRenderbuffer(gl.RENDERBUFFER, b); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, many, kind, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, spot, gl.RENDERBUFFER, b) });
+      }
+      place = { origin: [x, y], scale: s, high: room.height, name: placeName(x, y, at.s) };
+    };
+    stage.draw = v => {
+      const shared = { region: area, look: v.look, turn: v.turn, light: v.light };
+      if (v.turn > 0) {                                              // shut, there is nothing behind it to draw
+        const key = v.look.map(n => n.toFixed(3)).join();
+        if (key !== stale) { stale = key; drawInto('raw', pass.raw, shared); drawInto('painted', pass.brush, shared) }
+        gl.activeTexture(gl.TEXTURE0 + UNIT.deep); onto(sheet, w, h); gl.clear(gl.DEPTH_BUFFER_BIT); pass.back(shared); quad();
+        gl.enable(gl.DEPTH_TEST); pass.cloth({ ...shared, sway: v.hem, grid: [COLS, ROWS] }); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (ROWS + 1) * 2, COLS); gl.disable(gl.DEPTH_TEST);
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, sheet); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, layer.deep.fbo); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+        fresh('deep');
+      }
+      onto(null, room.width, room.height); pass.paint({ ...shared, ...place, ink: v.ink, sway: v.sway, held: v.held, near: v.near, lamp: v.lamp }); quad();
+    };
+    set = true; rang = performance.now() + 1000; last = performance.now();
     frame(); root.classList.add('lit'); ask(1500); wake();
   }
-  room.addEventListener('webglcontextlost', e => { e.preventDefault(); set = null; root.classList.remove('lit', 'follow'); mail.style.cssText = '' });
+  room.addEventListener('webglcontextlost', e => { e.preventDefault(); set = null; root.classList.remove('lit', 'read'); mail.style.cssText = '' });
   room.addEventListener('webglcontextrestored', develop);
-  Promise.all([photo.decode(), document.fonts.load('700 100px "Jean-Luc"', 'HELO@').catch(() => {})]).then(develop, () => {});
+  Promise.all([photo.decode(), document.fonts.load('700 100px "Jean-Luc"', 'HELO@İ').catch(() => {})]).then(develop).catch(e => { set = null; console.warn(e) });
 })();
 </script>
-<!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "06fce72a9640479abfa259f90d1cc21f"}'></script><!-- End Cloudflare Web Analytics --></body>
+<!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "06fce72a9640479abfa259f90d1cc21f"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
 </html>
