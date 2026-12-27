@@ -268,8 +268,10 @@ float cut(vec2 q) {
   float hang = 2.2 * (noise(vec2(q.y * .021, 3.)) - .5) + 1.1 * (noise(vec2(q.y * .09, 9.)) - .5), hem = q.y < T + 40. ? 4.5 * standing(vec2(q.x, T)) - 2. : 0.;
   return max(max(L + hang - q.x, q.x - R - hang * .5), max(T - hem - q.y, q.y - B));
 }
-vec3 lettering(vec3 c, vec2 a, sampler2D type, float f, vec2 q, float lit, float blur, float on) {
-  float core = blur > 0. ? textureLod(type, a, blur).r : texture(type, a).r;
+// The level of detail is worked out, never left to the GPU: only some pixels come here, and along the edge of the box that holds
+// the letters a GPU guesses it from neighbours that never did. It guessed wrong, and drew that edge as a hairline on the curtain.
+vec3 lettering(vec3 c, vec2 a, sampler2D type, float span, float f, vec2 q, float lit, float blur, float on) { // span: how wide that box is here, in photo pixels
+  float core = textureLod(type, a, max(blur, log2(float(textureSize(type, 0).x) / (span * scale)))).r;
   float halo = textureLod(type, a, 4.2 + blur * .3).r * .55 + textureLod(type, a, 5.6).r * .45, edge = min(min(a.x, 1. - a.x), min(a.y, 1. - a.y));
   float cloth = (.70 + .42 * f) * (.96 + .08 * noise(q * .4));
   vec3 cream = vec3(1.08, .86, .57) * cloth * lit;
@@ -320,7 +322,7 @@ void main() {
     float line = max(.95, .58 / scale), hole = mix(1., .10, smoothstep(.15, .75, f)) * (.22 + 1.25 * pow(noise(vec2(q.x * .09, q.y * .03) + 3.), 1.4)) * mix(.5, 1., smoothstep(T, B, q.y));
     c += (vec3(1, .27, .045) * exp(-d * d / (line * line * 5.)) * .30 + vec3(1, .66, .30) * exp(-d * d / (line * line)) * hole * .95) * hole * light * shut * min(1., .95 / line); // the seam itself: bright between folds, lost on them
     float out_ = max(e, 0.), lit = q.x < L ? 1. : .5;                           // open: the cut edge, and what stands near it
-    c += base * (5.5 * exp(-out_ / 9.) + 1.3 * exp(-out_ / 120.)) * WARM * face * light * wide * lit * step(0., e);
+    c += base * (5.5 * exp(-out_ / 9.) + 1.3 * exp(-out_ / 120.)) * WARM * face * light * wide * lit * step(0., e) * smoothstep(1100., 1220., q.x);
   }
   // The light you carry. Unfold the room so the floor runs on down from the wall: then it slides from velvet to tile without a jump.
   float lent = 0.;
@@ -347,11 +349,11 @@ void main() {
   c += vec3(1, .36, .14) * light * haze * (.8 + .4 * noise(q * .008));          // air, on our side
   // Both lines of type are the same thing: Jean-Luc, thrown on velvet as light, folds and pile showing through.
   vec2 nap = vec2(lean(p) * 2.2, 0), a = (q + nap - name.xy) / name.zw;
-  if (min(a.x, a.y) > 0. && max(a.x, a.y) < 1.) c = lettering(c, a, title, fold(p), q, 1. - held * .20 + lent * .42, 0., 1.);
+  if (min(a.x, a.y) > 0. && max(a.x, a.y) < 1.) c = lettering(c, a, title, name.z, fold(p), q, 1. - held * .20 + lent * .42, 0., 1.);
   if (ink > 0. && e < 0.) {
     vec2 ray = (q - EYE.xy + parallax()) / EYE.z, P = q + ray * FAR; float k = P.x / 318.; k = 1428. + 318. * abs(k - 2. * floor(k * .5 + .5));
     vec2 b = (P + vec2(lean(vec2(k, clamp(P.y, 112., 728.))) * 2.2, 0) - vec2(1738, 88)) / vec2(372, 186);
-    if (min(b.x, b.y) > 0. && max(b.x, b.y) < 1.) c = lettering(c, b, words, fold(vec2(k, clamp(P.y, 112., 728.))), q, (.80 + .26 * smoothstep(.2, .85, b.y)) * (1. - held * .12) + lent * .30, (1. - ink) * 4.5, ink);
+    if (min(b.x, b.y) > 0. && max(b.x, b.y) < 1.) c = lettering(c, b, words, 372. * EYE.z / (EYE.z + FAR), fold(vec2(k, clamp(P.y, 112., 728.))), q, (.80 + .26 * smoothstep(.2, .85, b.y)) * (1. - held * .12) + lent * .30, (1. - ink) * 4.5, ink);
   }
   float added = clamp(dot(abs(c - base), vec3(4)), 0., 1.);
   c = mix(c, 1. - .22 * exp(-(c - .78) / .22), step(.78, c) * step(.001, added)); // highlights roll off, as on film
