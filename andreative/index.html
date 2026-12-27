@@ -21,6 +21,7 @@ body { color: #F4F1EA; font-family: "Helvetica Neue", Helvetica, Arial, sans-ser
 #room { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden }
 .lit #room { visibility: visible } .lit #scene { visibility: hidden }
 h1 { position: absolute; left: 5vw; top: 6vh; pointer-events: none; font: 700 clamp(44px, 7.6vw, 126px)/.92 "Jean-Luc", sans-serif; letter-spacing: .02em; color: #FFF1D6 }
+main { -webkit-user-select: none; user-select: none } /* a stray drag must not light up the invisible text as a block of colour */
 .lit h1 { color: transparent } /* drawn in the scene instead, as light on the cloth, by the same hand as the address behind the door */
 /* A subtitle: set small, low and plain, and cued like one. */
 #hint { position: absolute; left: 0; right: 0; bottom: max(3.2vh, calc(env(safe-area-inset-bottom) + 10px)); text-align: center; pointer-events: none; font-size: clamp(20px, 1.9vw, 34px); line-height: 1.3; letter-spacing: .01em; color: #F4F0E6; text-shadow: 0 0 1px rgba(0,0,0,.9), 0 1px 3px rgba(0,0,0,.95), 0 0 7px rgba(0,0,0,.75), 0 0 22px rgba(0,0,0,.7) }
@@ -126,7 +127,7 @@ vec3 stairwell(vec2 q, vec2 ray) {
 void main() {
   vec2 q = region.xy + at * region.zw; q += (vec2(noise(q * .09), noise(q * .09 + 40.)) - .5) * 1.6;
   vec2 eye = EYE.xy - parallax(), ray = (q - eye) / EYE.z;
-  float down = ray.y > 0. ? (B - q.y) / ray.y : 1e5, right = (SIDE - q.x) / max(ray.x, 1e-4), up = ray.y < 0. ? (96. - q.y) / ray.y : 1e5;
+  float down = ray.y > 0. ? (B - q.y) / ray.y : 1e5, right = (SIDE - q.x) / max(ray.x, 1e-4), up = ray.y < 0. ? (20. - q.y) / ray.y : 1e5; // the ceiling: higher than you can see from here
   float z = min(min(down, right), min(up, FAR)); vec3 P = vec3(q + ray * z, z), c;
   float back = FAR - z;
   if (z == down) {
@@ -134,14 +135,14 @@ void main() {
     vec2 m = vec2(P.x + ray.x * back, B - ray.y * back), e = max(LIT.xy - m, m - LIT.zw); float blur = 8. + back * .06; // waxed: the doorway, standing in it
     c += GOLD * .060 * smoothstep(0., 300., z) * (1. - smoothstep(-blur, blur, max(e.x, e.y))) * (.7 + .3 * noise(vec2(q.x * .12, q.y * .05)));
     c *= 1. - .45 * exp(-(SIDE - P.x) / 40.);
-  } else if (z == right) c = hung(P.z * .8, P.y, 1.2) * (vec3(.55) + GOLD * 9. * exp(-back / 210.)) * (.6 + .4 * smoothstep(B, B - 90., P.y));
+  } else if (z == right) c = hung(P.z * .8, P.y, 1.2) * (vec3(.70) + GOLD * 2.6 * exp(-back / 300.)) * (.6 + .4 * smoothstep(B, B - 90., P.y)) * (.30 + .70 * smoothstep(40., 215., P.y));
   else if (z == up) c = vec3(.0040, .0011, .0006) * (1. + 9. * exp(-back / 110.));
   else {
     vec2 e = max(LIT.xy - P.xy, P.xy - LIT.zw); float d = max(e.x, e.y), px = 2.6, out_ = max(d, 0.);
     vec3 wall = hung(P.x, P.y, 1.3); float f = clamp(wall.r * 26., 0., 1.);
     wall *= .75 + .5 * exp(-out_ / 120.);
     wall += (wall * 9. + vec3(.030, .0012, .0012) * f) * GOLD * (exp(-out_ / 10.) + .34 * exp(-out_ / 50.));          // light curls round the opening
-    wall *= .55 + .45 * smoothstep(96., 190., P.y);
+    wall *= .30 + .70 * smoothstep(40., 215., P.y);
     if (P.y > 742.) wall = mix(wall, vec3(.012, .0045, .002) + GOLD * .05 * exp(-out_ / 14.), smoothstep(741., 744., P.y));
     if (d < px) {
       vec3 in_ = stairwell(q, ray);
@@ -234,7 +235,7 @@ uniform vec3 sway; uniform vec2 grid; out vec2 cloth; out vec3 form;            
 float lift(float u, float y) {                                                                 // how far it stands off the board
   float f = standing(vec2(R - u, y)), loose = smoothstep(0., .14, turn), hem = (y - T) / (B - T), k = clamp(u / W, 0., 1.), w = clamp(k * .62 + hem * .38, 0., 1.);
   float s = mix(mix(sway.x, sway.y, w), mix(sway.y, sway.z, w), w), free = smoothstep(B - 22., B - 210., y), a = turn * WIDE, square = mix(.45, 1., smoothstep(0., .6, cos(a) + .43 * sin(a)));
-  return loose * smoothstep(-1., 16., u) * (13. * f * (1. + 1.2 * exp(-u / 40.)) * mix(.3, 1., free) * square + free * k * (s * (7. + 9. * hem) + abs(s) * 4. * sin(u * .070 + hem * 2.6 + s * 1.4)));
+  return loose * smoothstep(-1., 16., u) * (13. * f * (1. + 1.2 * exp(-u / 40.)) * mix(.3, 1., free) * square + free * k * (2.6 * k * (sin(y * .019 + 1.) + .6 * sin(y * .043)) + s * (7. + 9. * hem) + abs(s) * 4. * sin(u * .070 + hem * 2.6 + s * 1.4)));
 }
 void main() {
   float i = (float(gl_InstanceID) + float(gl_VertexID & 1)) / grid.x, y = mix(T, B, float(gl_VertexID >> 1) / grid.y), u0 = i * (W + 18.), over = max(u0 - W, 0.), loose = smoothstep(0., .14, turn);
@@ -253,7 +254,7 @@ void main() {                                                                   
   v += (v * 5. + vec3(.030, .0011, .0016) * f * f * 1.3) * WARM * light * into * flank * (.25 + .75 * smoothstep(0., W, u));
   v *= 1. - .55 * loose * exp(-u / 16.);                                                       // tucked in at the hinge
   v *= 1. - .35 * loose * smoothstep(0., -.5, form.y);                                         // the far side of each fold
-  v += v * WARM * light * loose * 2.5 * exp(-(W - u) / 10.);                                   // light round the free edge
+  v += v * WARM * light * loose * 1.3 * exp(-(W - u) / 16.);                                   // light round the free edge
   color = pack(v, 1.); color.rgb += (hash(gl_FragCoord.xy) - .5) / 255.;
 }
 </script>
@@ -264,10 +265,9 @@ out vec4 color; uniform sampler2D deep, title, words; uniform vec4 name; uniform
 float fold(vec2 q) { q.y = min(q.y, 728.); return clamp(textureLod(photo, q / PHOTO, 2.4).r / (textureLod(photo, q / PHOTO, 6.).r + .03) * .55 - .12, 0., 1.); }
 float lean(vec2 q) { return fold(q + vec2(4, 0)) - fold(q - vec2(4, 0)); } // which way the fold faces
 // Signed distance to the cut (< 0 inside). It rides over the folds, so it is never a ruled line.
-float cut(vec2 q) {
-  float hang = 2.2 * (noise(vec2(q.y * .021, 3.)) - .5) + 1.1 * (noise(vec2(q.y * .09, 9.)) - .5), hem = q.y < T + 40. ? 4.5 * standing(vec2(q.x, T)) - 2. : 0.;
-  return max(max(L + hang - q.x, q.x - R - hang * .5), max(T - hem - q.y, q.y - B));
-}
+float drift(float y) { return 2.2 * (noise(vec2(y * .021, 3.)) - .5) + 1.1 * (noise(vec2(y * .09, 9.)) - .5); }
+float scallop(float x) { return 4.5 * standing(vec2(x, T)) - 2.; }
+float cut(vec2 q) { float hang = drift(q.y), hem = q.y < T + 40. ? scallop(q.x) : 0.; return max(max(L + hang - q.x, q.x - R - hang * .5), max(T - hem - q.y, q.y - B)); }
 // The level of detail is worked out, never left to the GPU: only some pixels come here, and along the edge of the box that holds
 // the letters a GPU guesses it from neighbours that never did. It guessed wrong, and drew that edge as a hairline on the curtain.
 vec3 lettering(vec3 c, vec2 a, sampler2D type, float span, float f, vec2 q, float lit, float blur, float on) { // span: how wide that box is here, in photo pixels
@@ -277,6 +277,11 @@ vec3 lettering(vec3 c, vec2 a, sampler2D type, float span, float f, vec2 q, floa
   vec3 cream = vec3(1.08, .86, .57) * cloth * lit;
   return mix(c, cream, core * on * .965) + (c * 1.6 + vec3(.020, .0052, .0022)) * halo * smoothstep(0., .08, edge) * on * lit * (1. - core);
 }
+// The same distance with its corners rounded, for light: light has no mitred corners. (-) inside, (+) outside.
+float around(vec2 q) { float hang = drift(q.y); vec2 v = max(vec2(L + hang, T - scallop(q.x)) - q, q - vec2(R + hang * .5, B)), n = max(-v, 0.); return max(v.x, v.y) > 0. ? length(max(v, 0.)) : -n.x * n.y / max(length(n), 1e-3); }
+// Where floor takes over from what stands on it. Every light below is shared out by this one soft measure, so no light stops at a ruled edge.
+float onFloor(vec2 q) { float plinth = smoothstep(1212., 1234., q.x) * smoothstep(1408., 1386., q.x) * smoothstep(816., 798., q.y);
+  return smoothstep(B - 1.5, B + 2.5 + 60. * smoothstep(1300., 900., q.x), q.y) * (1. - plinth); }
 // How near each thing stands, for the slow drift of the view. The curtain, and so the cut, never moves.
 float closeness(vec2 q) {
   float floorT = q.y > B ? 1. - (B - EYE.y) / (q.y - EYE.y) : 0.;
@@ -298,39 +303,44 @@ void main() {
   c = base;
   float past = smoothstep(-.32, 0., uv.x) * smoothstep(1.32, 1., uv.x);         // past the photo: its mirror, going dark
   c *= past; base = c;
-  bool ground = q.y > B && !(q.x > 1254. && q.x < 1398. && q.y < 786.);
-  float t = ground ? max(EYE.z * (1. - (B - EYE.y) / (q.y - EYE.y)), .5) : 0., x = EYE.x + (q.x - EYE.x) * (EYE.z - t) / EYE.z;
+  float ground = onFloor(q), velvet = (1. - ground) * smoothstep(1100., 1260., q.x), ring = around(q);
+  float t = max(t0, .5) * step(B - 2., q.y), x = EYE.x + (q.x - EYE.x) * (EYE.z - t) / EYE.z;
 
-  if (ground) {
+  if (ground > 0.) {
+    vec3 g = vec3(0);
     float through = SUN.x + (x - SUN.x) * (REACH + FAR) / (REACH + FAR + t), pen = 1.5 + t * .10; // where the light on this spot came through our opening
     float pool = smoothstep(L - pen, L + pen, through) * (1. - smoothstep(L + gap - pen, L + gap + pen, through)) * exp(-t / 520.);
     float spill = (atan((L + gap - x) / (t + 2.)) - atan((L - x) / (t + 2.))) / 3.1416 * exp(-t / 260.);
     float crack = (atan((R - x) / (t + 3.)) - atan((L - x) / (t + 3.))) / 3.1416 * (9. / (t + 7.) + 15.4 / (t + 60.)); // a slot, seen from the tiles
-    c += base * WARM * light * ((pool * fallen(x, -t) + spill * 1.8 * smoothstep(0., 90., t)) * wide + crack * 5. * swell * shut);  // multiplied into the tiles: dark stays dark
+    g += base * WARM * light * ((pool * fallen(x, -t) + spill * 1.8 * smoothstep(0., 90., t)) * wide + crack * 5. * swell * shut);  // multiplied into the tiles: dark stays dark
     float far = q.y - B, wax = exp(-far / 130.) * (.55 + .45 * noise(vec2(q.x * .12, q.y * .06)));
     if (turn > 0.) { vec2 m = vec2(q.x, 2. * B - q.y), u = (m - region.xy) / region.zw;             // waxed: a soft standing reflection
       float in_ = smoothstep(L - 2. - far * .1, L + 2. + far * .1, m.x) * smoothstep(R + 2. + far * .1, R - 2. - far * .1, m.x);
-      if (u.y > 0.) c += unpack(textureLod(deep, u, log2(1. + far * .20 * scale)).rgb) * vec3(1, .84, .62) * in_ * wax * .10 * wide * smoothstep(0., 14., far); }
+      if (u.y > 0.) g += unpack(textureLod(deep, u, log2(1. + far * .20 * scale)).rgb) * vec3(1, .84, .62) * in_ * wax * .10 * wide * smoothstep(0., 14., far); }
     vec2 k = vec2(q.x - L, q.x - R) / (4. + far * .10);
-    c += (base * 3. + .012) * WARM * light * shut * wax * swell * dot(exp(-k * k), vec2(1)) * .5; // and of the two upright seams
-  } else if (q.x > 1100.) {
+    g += (base * 3. + .012) * WARM * light * shut * wax * swell * dot(exp(-k * k), vec2(1)) * .5; // and of the two upright seams
+    c += g * ground;
+  }
+  if (velvet > 0.) {
+    vec3 g = vec3(0);
     // Velvet. Light creeps out of the cut and along the folds that face it.
-    float d = abs(e), way = clamp((q.x - L) / 5., -1., 1.) * exp(-abs(q.x - L) / 60.) + clamp((q.x - R) / 5., -1., 1.) * exp(-abs(q.x - R) / 60.);
+    float d = abs(ring), line_ = abs(e), way = clamp((q.x - L) / 5., -1., 1.) * exp(-abs(q.x - L) / 60.) + clamp((q.x - R) / 5., -1., 1.) * exp(-abs(q.x - R) / 60.);
     float f = fold(p), face = clamp(.42 + .5 * f - way * lean(p) * 1.9, 0., 1.7);
     float glow = 13. * exp(-d / 4.5) + (3.4 * exp(-d / (17. * swell)) + .8 * exp(-d / (60. * swell))) * swell;
-    c += (base * glow + vec3(.028, .0010, .0013) * f * (exp(-d / 8.) + .22 * exp(-d / 34.))) * vec3(1, .80, .62) * face * light * shut; // closed, ringing
+    g += (base * glow + vec3(.028, .0010, .0013) * f * (exp(-d / 8.) + .22 * exp(-d / 34.))) * vec3(1, .80, .62) * face * light * shut; // closed, ringing
     float line = max(.95, .58 / scale), hole = mix(1., .10, smoothstep(.15, .75, f)) * (.22 + 1.25 * pow(noise(vec2(q.x * .09, q.y * .03) + 3.), 1.4)) * mix(.5, 1., smoothstep(T, B, q.y));
-    c += (vec3(1, .27, .045) * exp(-d * d / (line * line * 5.)) * .30 + vec3(1, .66, .30) * exp(-d * d / (line * line)) * hole * .95) * hole * light * shut * min(1., .95 / line); // the seam itself: bright between folds, lost on them
-    float out_ = max(e, 0.), lit = q.x < L ? 1. : .5;                           // open: the cut edge, and what stands near it
-    c += base * (5.5 * exp(-out_ / 9.) + 1.3 * exp(-out_ / 120.)) * WARM * face * light * wide * lit * step(0., e) * smoothstep(1100., 1220., q.x);
+    g += (vec3(1, .27, .045) * exp(-line_ * line_ / (line * line * 5.)) * .30 + vec3(1, .66, .30) * exp(-line_ * line_ / (line * line)) * hole * .95) * hole * light * shut * min(1., .95 / line); // the seam itself: bright between folds, lost on them
+    float out_ = max(ring, 0.), lit = mix(1., .5, smoothstep(L - 60., R - 60., q.x));                           // open: the cut edge, and what stands near it
+    g += base * (5.5 * exp(-out_ / 9.) + 1.3 * exp(-out_ / 120.)) * WARM * face * light * wide * lit * step(0., e);
+    c += g * velvet;
   }
   // The light you carry. Unfold the room so the floor runs on down from the wall: then it slides from velvet to tile without a jump.
   float lent = 0.;
   if (held > 0.) {
-    vec2 here = vec2(mix(q.x, x0, smoothstep(B, B + 30., q.y)), q.y < B ? q.y : B + t0 * .8), to = lamp - here; float d2 = dot(to, to);
+    vec2 here = vec2(mix(q.x, x0, smoothstep(B, B + 60., q.y)), q.y < B ? q.y : B + max(t0, 0.) * .8), to = lamp - here; float d2 = dot(to, to);
     lent = held * (.62 * exp(-d2 / 76000.) + .38 / (1. + d2 / 210000.));          // a broad soft pool, no core, no edge
-    float raking = sqrt(d2) / (sqrt(d2) + 90.), face = clamp(.66 - dot(slope(p), to / (sqrt(d2) + 1e-3)) * raking * (ground ? .25 : 1.25), .15, 1.7);
-    c += base * vec3(1, .82, .60) * lent * face * (ground ? 1.05 : 1.9) * (1. - wide * step(e, 0.));
+    float raking = sqrt(d2) / (sqrt(d2) + 90.), face = clamp(.66 - dot(slope(p), to / (sqrt(d2) + 1e-3)) * raking * mix(1.25, .25, ground), .15, 1.7);
+    c += base * vec3(1, .82, .60) * lent * face * mix(1.9, 1.05, ground) * (1. - wide * step(e, 0.));
   }
   // With the door open, its light finds its way across the whole room.
   if (wide > 0.) { vec2 to = vec2(L, 560.) - q; c += base * WARM * light * wide * .42 * exp(-length(to) / 620.) * clamp(.7 - dot(slope(p), normalize(to)) * 1.2, .1, 1.8) * step(0., e); }
@@ -339,13 +349,16 @@ void main() {
     if (cover > 0.) {
       vec3 d = unpack(textureLod(deep, u, 0.).rgb); float a = turn * WIDE, s = sin(a), k = cos(a), back = 24. * smoothstep(0., .4, turn);
       vec2 ray = (q - EYE.xy) / EYE.z; float leaf = back + s * clamp((R - q.x - ray.x * back) / max(k + ray.x * s, .02), 0., W);
-      float jamb = (R - q.x) / max(ray.x, 1e-5), head = (T - q.y) / min(ray.y, -1e-5), deep_ = min(jamb, head), f = head < jamb ? standing(vec2(q.x, T)) : standing(vec2(R + 14. - deep_ * 1.6, q.y)); // the curtain, returned into the wall
-      d = mix(d, vec3(.034, .0011, .0008) * (.3 + .7 * f) * (.10 + light * 1.7 * clamp(deep_ / 24., 0., 1.)), smoothstep(1.5, -1.5, deep_ - min(24., leaf)) * smoothstep(0., .04, turn) * smoothstep(1., -1., q.y + ray.y * deep_ - B));
+      // The curtain, turned in round the opening. It starts from the cut's own wandering edge, rounds over, and goes into shade before it ends, right up to the panel's hinge:
+      // light on the turn of the cloth, never on a ruled strip.
+      float jamb = (R + drift(q.y) * .5 - q.x) / max(ray.x, 1e-5), head = (T - scallop(q.x) - q.y) / min(ray.y, -1e-5), deep_ = max(min(jamb, head), 0.);
+      float f = mix(standing(vec2(R + 14. - deep_ * 1.6, q.y)), standing(vec2(q.x, T)), smoothstep(-4., 4., jamb - head)), turned = clamp(deep_ / 24., 0., 1.);
+      d = mix(d, vec3(.034, .0011, .0008) * (.3 + .7 * f) * (.10 + light * 1.5 * turned * (1. - turned) * (1. - turned) * 3.), max(smoothstep(1.5, -1.5, deep_ - min(24., leaf)), smoothstep(-1.6, 0., q.x - EYE.x - (R - EYE.x) * EYE.z / (EYE.z + back))) * smoothstep(0., .04, turn) * smoothstep(1., -1., q.y + ray.y * deep_ - B));
       c = mix(c, d, cover);
     }
     vec3 spill = unpack(textureLod(deep, v, 5.5).rgb); c += spill * vec3(1, .60, .28) * (base * 5. + .010) * wide * exp(-length((u - v) * region.zw) / 70.) * step(0., e); // and its glow, in our air
   }
-  float haze = .0022 * shut * swell * exp(-abs(e) / 14.) + wide * (.0022 * exp(-max(0., max(L - q.x, max(q.x - L - gap, max(T - q.y, q.y - B)))) / 60.) + .0012 * exp(-length((q - vec2(1500, 700)) / vec2(520, 330))));
+  float haze = .0022 * shut * swell * exp(-abs(ring) / 14.) + wide * (.0022 * exp(-max(0., ring) / 60.) + .0012 * exp(-length((q - vec2(1500, 700)) / vec2(520, 330))));
   c += vec3(1, .36, .14) * light * haze * (.8 + .4 * noise(q * .008));          // air, on our side
   // Both lines of type are the same thing: Jean-Luc, thrown on velvet as light, folds and pile showing through.
   vec2 nap = vec2(lean(p) * 2.2, 0), a = (q + nap - name.xy) / name.zw;
@@ -390,7 +403,8 @@ void main() {
     if (seenH < 1080) y = min(max(y, DOOR.b + 60 - seenH), DOOR.t - (h > w ? 118 : 54));
     at = { x, y, s };
     const dpr = max(min(devicePixelRatio || 1, 3, Math.sqrt(5.6e6 / (w * h))) * fine, min(1, devicePixelRatio || 1));
-    room.width = round(w * dpr); room.height = round(h * dpr); 
+    room.width = Math.ceil(w * dpr - .01); room.height = Math.ceil(h * dpr - .01); // whole screen pixels, never stretched, and none left bare at the window's edge
+    room.style.width = room.width / dpr + 'px'; room.style.height = room.height / dpr + 'px';
     stage(x, y, s * dpr);
     const put = (el, b) => Object.assign(el.style, { transform: `translate(${(b.l - x) * s}px, ${(b.t - y) * s}px)`, width: (b.r - b.l) * s + 'px', height: (b.b - b.t) * s + 'px' });
     put(mail, CLEAR); put(knob, open ? { ...DOOR, l: CLEAR.r } : DOOR);
