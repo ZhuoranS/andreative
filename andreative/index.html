@@ -509,13 +509,13 @@ M116 120 C103 123 97 133 94 148 C89 178 86 212 80 246 C75 276 68 306 60 330 C70 
     later(() => hint.classList.remove('on'), wait + hold);
     if (again) later(() => cue(text, 0, hold, again), wait + again);
   }
-  const ask = wait => cue('Someone should get that.', wait, 4200, 18000); // on the first ring, then every third
+  const ask = wait => cue('Someone should get that.', wait, 9000, 20000); // on the first ring, then every third
 
   function toggle(next, byKeyboard) {
     open = next; hand.focus = false;
     root.classList.toggle('open', open);
     knob.setAttribute('aria-expanded', open); knob.setAttribute('aria-label', open ? 'Close the door' : 'Open the door');
-    if (open) cue('Someone did.', 900, 3600);
+    if (open) cue('Someone did.', 900, 8000);
     else { rang = performance.now() + 3400; quiet = rang; ask(3400 + 500) }
     frame(); wake();
     if (byKeyboard) (open ? mail : knob).focus();
