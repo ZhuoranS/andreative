@@ -8,18 +8,19 @@ import { onRequest as andrew } from 'assets:../andrewsu';
 export async function onRequest(context) {
   const { request, env, next } = context, url = new URL(request.url), path = url.pathname;
   if (path === '/' || (request.method !== 'GET' && request.method !== 'HEAD')) return next();
+  const his = url.hostname.startsWith('andrewsu.') || url.hostname.endsWith('.andrewsu.pages.dev');
+  const from = (folder, functionPath, name) => folder({ env, functionPath, request: new Request(new URL(functionPath + name, url), { method: request.method }) });
+  // The repo's own copy comes first: Cloudflare can hold on to one from an older deployment for days.
+  if (/\.(jpg|png|ico|txt|xml)$/.test(path)) try {
+    const file = await (his ? from(andrew, '', path) : path.startsWith('/travel/') ? from(travel, '/travel', path.slice(7)) : from(front, '', path));
+    if (file.ok && !/^text\/html/.test(file.headers.get('content-type') || '')) return file;
+  } catch {}
   const page = await next();
   if (page.status !== 200 || !/^text\/html/.test(page.headers.get('content-type') || '')) return page;
   try {
     // The front page under another address is Cloudflare's stand-in for "not found".
     const home = await env.ASSETS.fetch(new Request(new URL('/', url), { method: 'HEAD' }));
     if (!home.headers.get('etag') || page.headers.get('etag') !== home.headers.get('etag')) return page;
-    const his = url.hostname.startsWith('andrewsu.') || url.hostname.endsWith('.andrewsu.pages.dev');
-    const from = (folder, functionPath, name) => folder({ env, functionPath, request: new Request(new URL(functionPath + name, url), { method: request.method }) });
-    if (/\.(jpg|png|ico|txt|xml)$/.test(path)) {
-      const file = await (his ? from(andrew, '', path) : path.startsWith('/travel/') ? from(travel, '/travel', path.slice(7)) : from(front, '', path));
-      if (file.ok && !/^text\/html/.test(file.headers.get('content-type') || '')) return file;
-    }
     const lost = await from(his ? andrew : front, '', '/404');
     return new Response(lost.body, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
   } catch { return page }
