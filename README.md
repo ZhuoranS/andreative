@@ -43,16 +43,17 @@ Someone who never thinks about film should love this as a travel magazine. A cin
 | Name a film once and trust the reader | Explain the reference, or congratulate them for getting it |
 | Leave film out when it adds nothing | Force a pairing onto every page |
 
-**The test:** remove every film reference. If the page is no longer worth reading, it isn't ready.
+**Cinema should be detectable in the editor's taste before it is detectable in the subject matter.** The test: remove every film reference. If the page is no longer worth reading, it isn't ready.
 
 ### Alternates
 
-- **Blue Hour.** *One place, one hour.* Shorter, more photographic, almost a daily. Lovely, but no room for journeys.
+- **Almost Familiar.** *A journal of places you feel you have been before.* The strongest alternate: it says the undertone out loud, beautifully, but loses the dusk globe.
+- **Local Time** or **Second Light.** *One place, one hour.* Quieter and more photographic, with little room for journeys. *Local Time* becomes a department.
 - **Stand-In.** *Places that played somewhere else.* Openly for cinephiles, so too narrow to lead. It survives as an occasional story.
 
 ## 2. The globe
 
-**First load.** Black. One line: *It's always getting dark somewhere.* The earth comes up already at dusk, city lights switching on along the edge. A second line is computed live: *Right now, the sun is setting in Lisbon.* No spinner, logo animation or "click to explore". *(Lines and live dusk exist.)*
+**First load.** A still photograph of the earth at dusk, composed like a magazine cover, with the title across it. If the live globe never arrives, this is the finished page, not an error state. One line: *It's always getting dark somewhere.* The live earth then takes over in the same position, city lights switching on along the edge. A second line is computed live: *Right now, the sun is setting in Lisbon.* No spinner, logo animation or "click to explore". *(Lines, live dusk and a plain fallback picture exist.)*
 
 **Interaction**
 
@@ -61,25 +62,29 @@ Someone who never thinks about film should love this as a travel magazine. A cin
 | Nothing | The planet turns under fixed light, so the frame always holds somewhere at dusk *(exists)* |
 | Drag | Turns with weight, then settles *(exists)* |
 | Scroll | Moves on to the journeys. Never hijacked for zoom *(exists)* |
-| Pinch or +/− | Three stops: **earth → region → city** |
+| Pinch or +/− | Three scales only: **earth → region → city**. Closer than that, a 2D map opens |
 | Search | One line that takes a place, hotel or story. It also understands film titles, without saying so |
 
-**Pins.** Small points of light for places, hotels and stories; brighter means more to read. At earth distance show about a dozen editor-picked pins, clustering the rest by city. All pins look alike: none is marked as a "film" pin.
+**Pins.** A pin means we have something to say. Launch with **12–18 places**, and never show more than **5–8 labels** at once. All pins look alike: none is marked as a "film" pin.
 
 **Clicking a pin** takes two beats:
 
 1. The globe turns to the place, and the light moves to **the hour we'd go**. A small card appears: place, hour, one sentence on why, and the hotel or story behind it.
-2. **Go** eases from the globe into the story's first picture. Escape or Back returns to the same view.
+2. **Go** eases from the globe into the story's first picture. Escape or Back returns to the exact orientation, zoom and light you left.
 
-**The quiet layer.** Where it applies, the card ends with one small line: *shot here*, *set here* or *standing in for Shanghai*, with the film and year. Opening a *standing in for* line draws a faint arc to the place it played. It is the only arc on the map, and nothing announces it.
+**The quiet layer.** Where it applies, the card ends with one small line: *shot here*, *set here* or *standing in for Shanghai*, with the film and year.
 
-**Light and atmosphere.** Real sun position, a warm terminator, thin blue air, slow cloud and a little grain *(all exist)*. Live time at the door, story time inside a journey. No lens flare, starfield or neon.
+**Elsewhere.** Some places are close in ways a map can't show. A card may offer one link to a distant relative, with a sentence saying why: Macau → Lisbon by tile and custard, Kyoto → Copenhagen by wood and restraint, Hong Kong → Bangkok by Wong Kar Wai. The tie can be architecture, migration, food, literature, design, café culture or film. Following it draws one faint arc and turns the globe. A stand-in is simply one kind of Elsewhere. One arc at a time, never a network.
+
+**Light and atmosphere.** Real sun position, a warm terminator, thin blue air, slow cloud and a little grain *(all exist)*. No borders, almost no stars, no lens flare or neon. Labels are HTML type, never drawn into the globe *(exists)*.
+
+**Two lights.** **Live** is the real sun, and the default, because the opening line depends on it. **Composed** is lit by the editor for each issue, like a cover. A small toggle switches between them; inside a journey, the light follows the story's hour.
 
 **Fallbacks**
 
 | Situation | What happens |
 |---|---|
-| No WebGL, software rendering, data saver | Pre-rendered stills *(exists)* |
+| No WebGL, software rendering, data saver | The cover still *(a plain version exists)* |
 | Slow frames | Lower resolution first, then stills *(exists)* |
 | Reduced motion | Cuts instead of moves *(exists)* |
 | Phone | Smaller textures *(exists)*; the card becomes a bottom sheet |
@@ -106,7 +111,7 @@ This is the site's **one signature cinematic gesture**: the lights go down, and 
 | **Places** | Cities, hotels and streets, A to Z |
 | **Notes** | Who makes this, how it's checked, credits, corrections, and every film mentioned |
 
-*Tonight* carries the only faint echo. The list of films at the bottom of *Notes* is there for whoever goes looking.
+*Tonight* carries the only faint echo. The list of films at the bottom of *Notes* is there for whoever goes looking. *(Alternative considered: Atlas / Journal / Index. Clearer, but it could belong to any magazine.)*
 
 On today's page, the timecode becomes the local time of the story: *Macau, 9:25 PM*. "Reel" becomes *journey*, "scene" becomes *stop*, and "play" becomes *go*.
 
@@ -117,7 +122,7 @@ On today's page, the timecode becomes the local time of the story: *Macau, 9:25 
 - Every story has coordinates, an hour and a date. Those three fields drive its pin, its light and its place in the list.
 - Inside a journey, the earth shrinks to a thumbnail in the bar and follows the stops. Tap it to pull back to the map at that point.
 - Every place name in a story is a way back to the globe.
-- Stories end on two exits: **nearby** and **the same hour, elsewhere**.
+- Stories end on two exits: **nearby** (close on the map) and **elsewhere** (close in spirit).
 
 ## 4. Editorial system
 
@@ -129,46 +134,52 @@ On today's page, the timecode becomes the local time of the story: *Macau, 9:25 
 
 - **Original pictures of real places carry the magazine:** available light, the right hour, people only as they happen to be.
 - **Cinema shows in the eye, not the subject:** patient wide frames, windows and doorways, a sequence that cuts well.
-- **Film stills are rare.** Film-led stories only: cleared, small, uncropped and fully captioned. Never a cover.
+- **Film stills are rare.** Cleared, small, in their original aspect ratio, never casually cropped, never a cover.
+- **Captions are writing.** Each one adds something the picture can't say, as well as what it really shows.
+- **Rough mix:** 75–85% original photography, 5–10% film stills, the rest archive pictures and maps.
 - No AI-generated places, ever.
 
 **Departments**
 
 | Department | The idea |
 |---|---|
-| **First Night** | One hotel, from arrival to morning |
-| **The Hour** | One place at the time it's best |
+| **Local Time** | One place at a particular hour |
+| **A Good Arrival** | Ferries, trains, harbours: the approach as the point |
+| **Rooms** | One hotel, from check-in to morning |
 | **On Foot** | One neighbourhood, one walk, somewhere to sit down |
-| **Crossings** | Ferries, night trains, borders: the journey as the point |
 | **Long Weekend** | A plan that works, with the timings checked |
+| **Then & Now** | An archive picture and the same view today. Its quiet variant is the **reverse shot**: what was behind the original camera |
 | **Seen Before** | *The film-led one.* Why a place feels familiar: doubles, festivals, a great old cinema |
 
-Any story may end with **Before you go**: one thing to read, hear or watch. Sometimes it's a film.
+Any story may end with **Before You Go**: one film, book or record for the plane.
 
-**Balance.** In each issue, no more than one story in five is film-led. Up to half may carry a film note, and the rest carry none.
+**Balance.** About 85% travel-first and 15% openly film-led, measured over a year. Up to half of all stories may carry a film note; the rest carry none.
 
 **Issues and evergreen.** Four issues a year, each a season with a theme, one essay and five or six journeys. Stories stay on the globe permanently with a *last checked* date.
 
 **House rules, kept from *Thirteen Hours*.** Say whether you've been (*a wish, not a stay*). Say what each picture really shows. Show how facts were checked, and publish corrections. Nobody pays to be here.
 
+**How sure we are.** Every location claim shows its level: **visited** (we stood there), **confirmed** (production records or the owner), **corroborated** (two independent sources) or **disputed** (we say who disagrees). Anything weaker isn't published.
+
 ## 5. Launch slate
 
-*Issue One: After Dark.* It joins *Thirteen Hours*, which stays as the opening journey. These are pitches: every fact needs two sources, or a visit, before publication.
+*Issue One: After Dark.* It joins *Thirteen Hours*, which stays as the opening journey. These are pitches: every fact must reach one of the levels above before publication.
 
 | # | Story | Department | The undertone |
 |---|---|---|---|
 | 1 | **Happiness Street, After Dinner.** One lane in old Macau, walked twice, before the casinos | On Foot | It stood in for Shanghai in *Indiana Jones and the Temple of Doom* |
-| 2 | **Vienna, After the Concert.** Late supper, wet cobbles, the last tram | The Hour | Before you go: *The Third Man* |
+| 2 | **Vienna, After the Concert.** Late supper, wet cobbles, the last tram | Local Time | Before You Go: *The Third Man* |
 | 3 | **Waiting for Sunset in Saint-Jean-de-Luz.** A Basque harbour town with nothing to do but look west | Long Weekend | Rohmer's *The Green Ray* waited here too |
 | 4 | **Kamakura by Local Train.** Temples, the sea, lunch, home by dark | On Foot | Ozu's grave, given one sentence |
-| 5 | **Rooms That Face West.** Hotels chosen by where the sun goes down | First Night | None |
-| 6 | **The Last Boat.** Three harbour cities seen from their final ferry | Crossings | None |
+| 5 | **Rooms That Face West.** Hotels chosen by where the sun goes down | Rooms | None |
+| 6 | **The Last Boat.** Three harbour cities, approached on the final ferry | A Good Arrival | None |
 | 7 | **Four Waters.** Shichahai, Lake Michigan, the East River, the Bay: an essay on living beside water, from the bio in `andrewsu/` | Essay | None |
-| 8 | **Where It Never Gets Dark.** Lapland in June, the one place this magazine's premise fails | The Hour | Sodankylä's Midnight Sun Film Festival, 16–20 June 2027 |
+| 8 | **Where It Never Gets Dark.** Lapland in June, the one place this magazine's premise fails | Local Time | Sodankylä's Midnight Sun Film Festival, 16–20 June 2027 |
 | 9 | **The Hong Kong That Was Bangkok.** Two cities, and the one *In the Mood for Love* made from them | Seen Before | Film-led |
 | 10 | **Bologna in the Afternoon.** Porticoes, a long lunch, and old films at Il Cinema Ritrovato, 19–27 June 2027 | Seen Before | Film-led |
+| 11 | **Macau, by Way of Lisbon.** Tiles, custard and paving, followed home across the world | Elsewhere | None |
 
-Two are film-led, five carry a note and three have none.
+Two are film-led, five carry a note and four have none.
 
 ## 6. Tech
 
@@ -178,8 +189,9 @@ Sized for two or three people: an editor, a designer-developer and a part-time p
 
 | Option | For | Against |
 |---|---|---|
-| **Keep the current WebGL2 shader** *(recommended)* | Exists, looks right, tiny, no fees or keys | Custom code to maintain; close-ups need imagery prepared per region |
-| Three.js / React Three Fiber | Easier hiring, ready-made effects | A rewrite and more weight for the same picture |
+| **Keep the current custom WebGL2 earth** *(recommended)* | Full art direction; exists, looks right, tiny, no fees or keys | Custom code to maintain; close-ups need imagery prepared per region |
+| Three.js / React Three Fiber | Same art direction, easier hiring. The first choice if the shader is ever rebuilt | A rewrite and more weight for the same picture today |
+| MapLibre globe | Quick, good labels and data | Looks like a map, not a photograph |
 | CesiumJS + Google Photorealistic 3D Tiles | Real cities in 3D | Usage fees, mandatory on-screen attribution, no offline caching, heavy on phones; looks like Google |
 
 Use a flat **MapLibre** map with a custom dark style for street-level directions, loaded only when opened. The globe is for wonder; the map is for finding the door.
@@ -198,9 +210,11 @@ Use a flat **MapLibre** map with a custom dark style for street-level directions
 - `Place`: name, coordinates, town, kind (hotel, street, crossing…), access, last checked
 - `Stop`: place + hour + text + pictures + sources
 - `Story`: ordered stops, department, issue, time needed
-- `FilmNote` *(optional, attached to a place)*: film, director, year, **shot / set / standing in for**, sources
+- `FilmNote` *(optional, attached to a place)*: film, director, year, **shot / set / standing in for**, level of certainty, sources
+- `Elsewhere` *(optional)*: from place, to place, kind of tie, one-sentence reason
+- `Picture`: caption, what it really shows, aspect ratio, rights holder, licence, expiry, clearance status
 
-`Place` and its best hour are the asset worth owning. A story must publish cleanly with no `FilmNote` at all. Existing attributes (`data-at`, `data-time`, `data-date`) map onto this directly.
+`Place` and its best hour are the asset worth owning. A story must publish cleanly with no `FilmNote` or `Elsewhere` at all, but not with an uncleared `Picture`: the build stops. Existing attributes (`data-at`, `data-time`, `data-date`) map onto this directly.
 
 ## 7. Risks
 
@@ -210,8 +224,9 @@ Use a flat **MapLibre** map with a custom dark style for street-level directions
 | **So subtle that nobody notices** | Film notes stay specific and correct. One exact detail beats ten references |
 | **Just another beautiful travel site** | The hour is the angle. No story runs without a reason for its time of day |
 | **The globe eats the magazine** | Every story must work with the globe switched off. Fund writing before shaders |
-| **Wrong facts, stale hotels** | Two sources or a visit, a visible *last checked* date, corrections in Notes |
+| **Wrong facts, stale hotels** | Visible certainty levels, a visible *last checked* date, corrections in Notes |
 | **Picture rights** | Commission first. A credit is not a licence, least of all for film stills |
+| **The same ten films** | Look past the familiar canon: if Wong Kar Wai appears, so does Ann Hui |
 | **The same ten cities** | No more than half of any issue from Europe and North America; commission local writers |
 | **Harming fragile places** | No exact pins for private homes or sensitive sites; say when not to go |
 
@@ -225,8 +240,8 @@ Use a flat **MapLibre** map with a custom dark style for street-level directions
 |---|---|---|
 | **0. Prove the balance** | In today's single file: add *Happiness Street* as the second journey, switch to the new labels, retire the sprockets and scene numbers | Readers who don't care about film finish it and want to go; a cinephile spots the undertone unprompted |
 | **1. Foundation** | Move to Astro, define the schema, split assets, build Places and the essay layout | *Thirteen Hours* is ported with its old links working |
-| **2. Issue One** | Six of the ten launch pieces, live invitation line, two-beat pins, new bar | Every picture cleared, every fact sourced, speed budget met |
-| **3. Rhythm** | Remaining pieces, newsletter, *How long do you have?*, stand-in arc | Issue Two ships on time |
+| **2. Issue One** | Six launch pieces, 12–18 places, cover still, live invitation line, two-beat pins, new bar | Every picture cleared, every fact sourced, speed budget met |
+| **3. Rhythm** | Remaining pieces, newsletter, *How long do you have?*, Elsewhere, composed light | Issue Two ships on time |
 | **4. Only if earned** | Memberships, a print annual, evenings with hotels we'd recommend anyway | Readers ask for it |
 
 **Next steps**
