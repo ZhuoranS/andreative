@@ -380,8 +380,8 @@ html:not(.js) #shelf,html:not(.js) .bar{display:none}
 @media(max-height:519px){.cover{min-height:0}.cover .title{padding-bottom:3.2rem}.lead h2{font-size:min(6.6vw,calc(var(--vh)*.17))}.by{margin-top:.5rem;font-size:1.0625rem}}
 @media(max-width:480px){.bar{gap:0 .8rem}.bar a,.tc,#where{font-size:1rem}.tc{min-width:4.7em}}
 /* ---------- One secondary system. Serif throughout; italic for a voice, roman for a fact; amber only for where you are ---------- */
-.ways a,.bar a,#whole,.fin a,.colophon a{text-decoration:none;color:#fff;background:linear-gradient(#ffc070,#ffc070) 0 calc(50% + .82em)/1.1rem 1px no-repeat;transition:background-size .35s cubic-bezier(.2,.7,.2,1)}
-:is(.ways,.bar,.fin,.colophon) a:is(:hover,:focus-visible),#whole:is(:hover,:focus-visible){background-size:100% 1px}
+.ways a,.bar a,.by a,#whole,.fin a,.colophon a{text-decoration:none;color:#fff;background:linear-gradient(#ffc070,#ffc070) 0 calc(50% + .82em)/1.1rem 1px no-repeat;transition:background-size .35s cubic-bezier(.2,.7,.2,1)}
+:is(.ways,.bar,.by,.fin,.colophon) a:is(:hover,:focus-visible),#whole:is(:hover,:focus-visible){background-size:100% 1px}
 .fin a{color:inherit;background-image:linear-gradient(#a4501c,#a4501c)}
 .ways a{min-height:44px;display:flex;align-items:center;font-size:1.1875rem}
 .colophon a{background-position:0 100%;background-size:100% 1px}
@@ -559,7 +559,7 @@ html:not(.js) #shelf,html:not(.js) .bar{display:none}
   <div class="lead" id="thirteen-hours">
     <div class="cover"><i class="p-river" role="img" aria-label="The towers of Guangzhou after dark, across the Pearl River, with traffic streaming over a bridge"></i>
       <div class="title"><p class="name">Thirteen Hours</p><h2 tabindex="-1">Eleven hotels, in the order the light goes.</h2>
-      <p class="by"><span>By Andrew Su</span><time datetime="2026-12-29">29 December 2026</time><span>Pearl River Delta</span></p></div>
+      <p class="by"><span>By <a href="https://andrewsu.andreative.com/" target="_blank" rel="noopener noreferrer">Andrew Su</a></span><time datetime="2026-12-29">29 December 2026</time><span>Pearl River Delta</span></p></div>
       <p class="credit">Guangzhou and the Pearl River, 2017. <span>Photo: Dairui Chen, CC0</span></p></div>
     <div class="say">
       <p>Eleven hotels I’d like to stay in. I haven’t stayed at any of them. No payment or hotel-provided perks.</p>
@@ -706,7 +706,7 @@ html:not(.js) #shelf,html:not(.js) .bar{display:none}
 <footer class="end" id="about">
   <h2 class="bye" tabindex="-1">Know somewhere the light goes well?</h2>
   <div class="colophon">
-    <div><h3>About</h3><p>Almost Familiar is a travel journal by Andrew Su: places, hotels and the journeys between them, kept by the hour.</p></div>
+    <div><h3>About</h3><p>Almost Familiar is a travel journal by <a href="https://andrewsu.andreative.com/" target="_blank" rel="noopener noreferrer">Andrew Su</a>: places, hotels and the journeys between them, kept by the hour.</p></div>
     <div><h3>Write</h3><!--email_off--><p><a href="mailto:hello@andreative.com">hello@andreative.com</a></p><p>If you’d like to know when the next story is up, <a href="mailto:hello@andreative.com?subject=Tell%20me%20about%20the%20next%20story">ask</a> and I’ll write to you.</p><!--/email_off--></div>
   </div>
 </footer>
