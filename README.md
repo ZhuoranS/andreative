@@ -4,7 +4,7 @@
 - andrewsu/ — andrewsu.andreative.com (5/15/30/∞ rationing)
 - travel/ — andreative.com/travel (Almost Familiar: a travel journal of places you feel you have been before)
 
-Deployed via Cloudflare Pages direct upload.
+Every push to `main` deploys through Cloudflare Pages.
 
 Each site is one self-contained `index.html`: no build step, no dependencies, with type, images and shaders embedded.
 
@@ -114,7 +114,7 @@ This is the site's **one signature cinematic gesture**: the lights go down, and 
 
 *Tonight* carries the only faint echo. The list of films at the bottom of *Notes* is there for whoever goes looking. *(Alternative considered: Atlas / Journal / Index. Clearer, but it could belong to any magazine.)*
 
-On today's page, the timecode becomes the local time of the story: *Macau, 9:25 PM*. "Reel" becomes *journey*, "scene" becomes *stop*, and "play" becomes *go*.
+On today's page the timecode is now the local time of the stop you are reading, scene numbers are now *Hotel 2 of 11*, and the reels are called stories.
 
 **Browse by time.** Borrow the question from `andrewsu/`: *How long do you have?* **An evening**, **a weekend**, **a week**. It filters journeys better than any tag cloud.
 
@@ -239,7 +239,7 @@ Use a flat **MapLibre** map with a custom dark style for street-level directions
 
 | Phase | Work | Done when |
 |---|---|---|
-| **0. Prove the balance** | In today's single file: add *Happiness Street* as the second journey, switch to the new labels, retire the sprockets and scene numbers | Readers who don't care about film finish it and want to go; a cinephile spots the undertone unprompted |
+| **0. Prove the balance** | In today's single file: add *Happiness Street* as the second journey, retire the sprockets (the scene numbers and film labels are already gone) | Readers who don't care about film finish it and want to go; a cinephile spots the undertone unprompted |
 | **1. Foundation** | Move to Astro, define the schema, split assets, build Places and the essay layout | *Thirteen Hours* is ported with its old links working |
 | **2. Issue One** | Six launch pieces, 12–18 places, cover still, live invitation line, two-beat pins, new bar | Every picture cleared, every fact sourced, speed budget met |
 | **3. Rhythm** | Remaining pieces, newsletter, *How long do you have?*, Elsewhere, composed light | Issue Two ships on time |
