@@ -1,12 +1,25 @@
 #!/usr/bin/env bash
 # Puts the folder for andreative.com together: the front page at /, Night Side at /travel/.
 # A Cloudflare Pages direct upload replaces the whole site, so both have to be in the one folder.
-#   scripts/package.sh            -> dist/andreative/
+#   scripts/package.sh                    -> dist/andreative/
+#   FRONT=path/to/folder scripts/package.sh  uses a front page from somewhere other than andreative/
+# It stops if the front page differs from the one that is live, so an old copy can't replace a newer one by accident.
+# STALE_OK=1 skips that check, for when you do mean to change the front page.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out=dist/andreative
+front=${FRONT:-andreative}
+if [ -z "${STALE_OK:-}" ]; then
+  live=$(mktemp); trap 'rm -f "$live"' EXIT
+  curl -fsS -m 60 https://andreative.com/ -o "$live" || { echo "Could not read the live front page to compare. STALE_OK=1 skips this." >&2; exit 1; }
+  # Cloudflare strips its own email_off comments when it serves the page.
+  if ! cmp -s <(sed -E 's/<!--\/?email_off-->//g' "$front/index.html") <(sed -E 's/<!--\/?email_off-->//g' "$live"); then
+    echo "Stopped: $front/index.html is not the front page that is live now ($(wc -c <"$front/index.html") bytes here, $(wc -c <"$live") live)." >&2
+    echo "Uploading would replace it. Point FRONT at the current source, or set STALE_OK=1 if you mean to." >&2; exit 1
+  fi
+fi
 rm -rf "$out"; mkdir -p "$out"
-cp -R andreative/. "$out/"
+cp -R "$front"/. "$out/"
 cp -R travel "$out/travel"
 
 page="$out/travel/index.html"

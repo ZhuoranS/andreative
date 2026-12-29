@@ -45,8 +45,10 @@ Each entry: what was said, what changed, what is still open.
 
 ### Open questions
 
-1. How is the upload done now, and what is the Cloudflare Pages project called? See the README.
-2. Which journey is reel two?
-3. Should the front page link to `/travel/`? It is deliberately silent, so it was left alone.
-4. Should shared links have a preview picture? There is none at present.
-5. Is 2.1 MB in one file acceptable on phones, or should textures become separate files?
+1. **Blocks deploy.** The live front page (260,874 bytes) is newer than `andreative/index.html` in this repo (231,139).
+   Where is its source? Packaging stops until it is here, because an upload replaces both pages.
+2. How is the upload done now, and what is the Cloudflare Pages project called? See the README.
+3. Which journey is reel two?
+4. Should the front page link to `/travel/`? It is deliberately silent, so it was left alone.
+5. Should shared links have a preview picture? There is none at present.
+6. Is 2.1 MB in one file acceptable on phones, or should textures become separate files?

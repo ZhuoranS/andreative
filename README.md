@@ -9,14 +9,17 @@ Deployed via Cloudflare Pages direct upload.
 ## Preview and deploy
 
 No build step: each site is one self-contained `index.html`. `travel/` lives at a path on andreative.com, and a direct
-upload replaces the whole site, so upload the two together:
+upload replaces the whole site, so upload the two together.
+
+**On 29 December 2026 the live front page was newer than `andreative/index.html` here.** `scripts/package.sh` stops until
+the two match. Commit the current source first, or point `FRONT` at it. To preview only, use `STALE_OK=1`:
 
 ```bash
-scripts/package.sh
+STALE_OK=1 scripts/package.sh
 python3 -m http.server 8000 -d dist/andreative
 ```
 
-Then open http://localhost:8000/travel/. To publish, upload `dist/andreative` to the Pages project that serves
+Then open http://localhost:8000/travel/. To publish, run `scripts/package.sh` without `STALE_OK`, then upload `dist/andreative` to the Pages project that serves
 andreative.com, from the dashboard or with:
 
 ```bash
