@@ -239,7 +239,7 @@ Use a flat **MapLibre** map with a custom dark style for street-level directions
 
 | Phase | Work | Done when |
 |---|---|---|
-| **0. Prove the balance** | In today's single file: add *Happiness Street* as the second journey, retire the sprockets (the scene numbers and film labels are already gone) | Readers who don't care about film finish it and want to go; a cinephile spots the undertone unprompted |
+| **0. Prove the balance** | In today's single file: add *Happiness Street* as the second journey (the sprockets, scene numbers and film labels are already gone) | Readers who don't care about film finish it and want to go; a cinephile spots the undertone unprompted |
 | **1. Foundation** | Move to Astro, define the schema, split assets, build Places and the essay layout | *Thirteen Hours* is ported with its old links working |
 | **2. Issue One** | Six launch pieces, 12–18 places, cover still, live invitation line, two-beat pins, new bar | Every picture cleared, every fact sourced, speed budget met |
 | **3. Rhythm** | Remaining pieces, newsletter, *How long do you have?*, Elsewhere, composed light | Issue Two ships on time |
