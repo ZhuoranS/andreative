@@ -6,7 +6,7 @@
 
 Every push to `main` deploys through Cloudflare Pages.
 
-Each site is one self-contained `index.html`: no build step, no dependencies, with type, images and shaders embedded. Beside it sit the few files that have to have an address of their own: `og.jpg` (the 1200 × 630 share card), `apple-touch-icon.png` and, at each root, `favicon.ico`, `robots.txt`, `sitemap.xml` and `404.html`. A new page needs a line in `andreative/sitemap.xml`.
+Each site is one self-contained `index.html`: no build step, no dependencies, with type, images and shaders embedded. Beside it sit the few files that have to have an address of their own: `og.jpg` (the 1200 × 630 share card), `apple-touch-icon.png` and, at each root, `favicon.ico`, `robots.txt`, `sitemap.xml` and `404.html`. A new page needs a line in `andreative/sitemap.xml`. The Cloudflare builds publish only the `index.html` files, so `functions/[[path]].js` serves the rest and answers unknown addresses with the 404 page.
 
 ---
 

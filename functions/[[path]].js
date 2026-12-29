@@ -1,0 +1,26 @@
+// The Cloudflare builds publish each site's index.html and nothing else, and answer every unknown address with the front page.
+// This serves the files that sit beside each index.html (og.jpg, robots.txt, sitemap.xml, icons), and gives an unknown address a real 404.
+// Both sites build from this folder, so the host says which one is being asked for. Pages themselves pass straight through.
+import { onRequest as front } from 'assets:../andreative';
+import { onRequest as travel } from 'assets:../travel';
+import { onRequest as andrew } from 'assets:../andrewsu';
+
+export async function onRequest(context) {
+  const { request, env, next } = context, url = new URL(request.url), path = url.pathname;
+  if (path === '/' || (request.method !== 'GET' && request.method !== 'HEAD')) return next();
+  const page = await next();
+  if (page.status !== 200 || !/^text\/html/.test(page.headers.get('content-type') || '')) return page;
+  try {
+    // The front page under another address is Cloudflare's stand-in for "not found".
+    const home = await env.ASSETS.fetch(new Request(new URL('/', url), { method: 'HEAD' }));
+    if (!home.headers.get('etag') || page.headers.get('etag') !== home.headers.get('etag')) return page;
+    const his = url.hostname.startsWith('andrewsu.') || url.hostname.endsWith('.andrewsu.pages.dev');
+    const from = (folder, functionPath, name) => folder({ env, functionPath, request: new Request(new URL(functionPath + name, url), { method: request.method }) });
+    if (/\.(jpg|png|ico|txt|xml)$/.test(path)) {
+      const file = await (his ? from(andrew, '', path) : path.startsWith('/travel/') ? from(travel, '/travel', path.slice(7)) : from(front, '', path));
+      if (file.ok && !/^text\/html/.test(file.headers.get('content-type') || '')) return file;
+    }
+    const lost = await from(his ? andrew : front, '', '/404');
+    return new Response(lost.body, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  } catch { return page }
+}
