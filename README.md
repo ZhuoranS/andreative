@@ -99,16 +99,16 @@ This is the site's **one signature cinematic gesture**: the lights go down, and 
 
 **The bar.** Keep the fixed bottom bar *(exists)*, with four plain words:
 
-| Label | What it is | Replaces |
-|---|---|---|
-| **Tonight** | The globe, and wherever evening is now | Now Showing |
-| **Journeys** | Every story, newest first | Programme, reels |
-| **Places** | Cities, hotels and streets, A to Z | Index |
-| **Notes** | Who makes this, how it's checked, credits, corrections, and every film mentioned | Booth |
+| Label | What it is |
+|---|---|
+| **Tonight** | The globe, and wherever evening is now |
+| **Journeys** | Every story, newest first |
+| **Places** | Cities, hotels and streets, A to Z |
+| **Notes** | Who makes this, how it's checked, credits, corrections, and every film mentioned |
 
 *Tonight* carries the only faint echo. The list of films at the bottom of *Notes* is there for whoever goes looking.
 
-The timecode becomes the local time of the story: *Macau, 9:25 PM*. "Reel" becomes *journey*, "scene" becomes *stop*, and "play" becomes *go*.
+On today's page, the timecode becomes the local time of the story: *Macau, 9:25 PM*. "Reel" becomes *journey*, "scene" becomes *stop*, and "play" becomes *go*.
 
 **Browse by time.** Borrow the question from `andrewsu/`: *How long do you have?* **An evening**, **a weekend**, **a week**. It filters journeys better than any tag cloud.
 
