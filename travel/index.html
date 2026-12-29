@@ -415,7 +415,6 @@ html:not(.js) #shelf,html:not(.js) .bar{display:none}
 .strip35 .ep{background:none;left:0;right:0;bottom:0;padding:1.6rem .7rem .6rem;text-align:right;background:linear-gradient(transparent,rgba(0,0,0,.78))}
 .soon .strip35 .f{background:none;border-top:1px solid #ffc070}.soon .strip35{gap:1.4rem}.soon .strip35 .card{place-items:start;text-align:left;padding:.8rem 0}.soon .card small{font-size:1.0625rem}
 .cap{font:italic 400 1.25rem/1.35 Hand,Georgia,serif;color:#fff}
-.tonight{font:italic 400 1.3125rem/1.35 Hand,Georgia,serif;color:#ffd9a0}
 
 /* rows: the same in the contents and on the map */
 #list a,.toc a{grid-template-columns:5.3rem 1fr auto;color:#e9e3d6;font-size:1.0938rem;border-bottom:1px solid #2f2b24}
@@ -491,7 +490,6 @@ html:not(.js) #shelf,html:not(.js) .bar{display:none}
       <h2 id="introh">It’s always getting dark somewhere.</h2>
       <p>Some places you know before you get there. It might be a book, or a film you half remember, or only the light at that hour.</p>
       <p>This is a travel journal of those places, kept by the clock: where I’d want to be, and when I’d want to walk in.</p>
-      <p class="tonight" id="live" hidden></p>
     </div></section>
     <div class="shelf" id="reels"><div id="shelf"><h2 id="shelfh" tabindex="-1">Index</h2></div></div>
   </div>
@@ -762,12 +760,6 @@ function turn(r,noonish,side){ // minutes past the reel's midnight at which the 
 }
 const vec=(la,lo)=>[Math.cos(la*D)*Math.cos(lo*D),Math.cos(la*D)*Math.sin(lo*D),Math.sin(la*D)],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 for(const r of reels){r.set=turn(r,720,1);r.rise=turn(r,2160,-1);if(r.rise!=null)r.rise+=1440;const q=k=>{const m=r.el.dataset[k];if(m){const [a,b]=m.split(':').map(Number);return a*60+b}};r.set=q('sunset')??r.set;const up=q('sunrise');if(up!=null)r.rise=up+1440}
-const CITIES='Auckland -36.85 174.76/Suva -18.14 178.44/Sydney -33.87 151.21/Nouméa -22.27 166.45/Tokyo 35.68 139.69/Seoul 37.57 126.98/Manila 14.6 120.98/Hong Kong 22.3 114.17/Hanoi 21.03 105.85/Bangkok 13.75 100.5/Yangon 16.87 96.2/Dhaka 23.81 90.41/Kolkata 22.57 88.36/Delhi 28.61 77.21/Mumbai 19.08 72.88/Karachi 24.86 67/Tashkent 41.3 69.24/Dubai 25.2 55.27/Tbilisi 41.72 44.79/Nairobi -1.29 36.82/Istanbul 41.01 28.98/Cairo 30.04 31.24/Athens 37.98 23.73/Cape Town -33.92 18.42/Rome 41.9 12.5/Lagos 6.52 3.38/Paris 48.86 2.35/Accra 5.6 -.19/Lisbon 38.72 -9.14/Dakar 14.69 -17.45/Reykjavik 64.15 -21.94/Praia 14.93 -23.51/Ponta Delgada 37.74 -25.67/Recife -8.05 -34.88/Rio de Janeiro -22.91 -43.17/Buenos Aires -34.6 -58.38/Halifax 44.65 -63.57/New York 40.71 -74.01/Lima -12.05 -77.04/Havana 23.11 -82.37/Chicago 41.88 -87.63/Mexico City 19.43 -99.13/Denver 39.74 -104.99/Los Angeles 34.05 -118.24/Vancouver 49.28 -123.12/Anchorage 61.22 -149.9/Honolulu 21.31 -157.86/Papeete -17.54 -149.57/Apia -13.83 -171.77'.split('/').map(c=>{const m=c.match(/^(.*) (\S+) (\S+)$/);return {name:m[1],v:vec(+m[2],+m[3]),lon:+m[3]}});
-function dusk(){ // the city closest to sunset at this minute, and which side of it
-  const s=sunUTC(Date.now()),v=vec(s.lat,s.lon);let best=null;
-  for(const c of CITIES){if(wrap(c.lon-s.lon)<0)continue;const alt=Math.asin(dot(c.v,v))/D;const far=alt>-.83?alt+.83:-2*(alt+.83);if(!best||far<best.far)best={name:c.name,alt,far}}
-  const a=best.alt,n=best.name;return a>5?`${n} is next to lose the sun.`:a>.6?`In ${n}, the sun is about to go.`:a<-6?`In ${n}, it’s already dark.`:a<-2?`In ${n}, it has just gone.`:`Right now, the sun is setting in ${n}.`;
-}
 
 /* ------------------------------------------------------------------ 3. The door: an index with a preview of each reel, made from the posts. */
 const shelf=$('#shelf'),dpins=$('#dpins'),intro=$('#intro');
@@ -873,13 +865,18 @@ function aim(ms){
 function point(la,lo){const a=la*D,o=lo*D;cam.E=[-Math.sin(o),Math.cos(o),0];cam.N=[-Math.sin(a)*Math.cos(o),-Math.sin(a)*Math.sin(o),Math.cos(a)];cam.F=vec(la,lo)}
 const spot=(el,v3,lo)=>{const x=cam.x+dot(cam.E,v3)*cam.R,y=cam.y-dot(cam.N,v3)*cam.R;el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;el.classList.toggle('l',lo&&x>150);el.hidden=dot(cam.F,v3)<.1};
 const spotAt=el=>el.style.transform.match(/-?[\d.]+(?=px)/g).map(Number),label=el=>{const [x,y]=spotAt(el),w=el.firstElementChild.offsetWidth,l=el.classList.contains('l');return {a:l?x-w-13:x+13,b:l?x-13:x+w+13,t:y-14,u:y+14}},hit=(p,q)=>p.a<q.b+4&&q.a<p.b+4&&p.t<q.u&&q.t<p.u;
+function keep(el,g,lift){ // a name stays on the screen: nudged along if it nearly fits, lifted clear of its dot if it doesn't
+  const s=el.firstElementChild,[x]=spotAt(el),w=s.offsetWidth,a=el.classList.contains('l')?x-g-w:x+g,d=x<0||x>W?0:a<5?5-a:a+w>W-5?W-5-a-w:0,up=lift&&Math.abs(d)>5;
+  s.style.transform=d?`translate(${d}px,${up?-30:0}px)`:'';return {d,up:up?30:0};
+}
 function place(){
   const a=v>.97&&far<.05,d=v<.03,b=d&&turnK>.9;pins.classList.toggle('show',a);coast.classList.toggle('show',a);dpins.classList.toggle('show',d);dpins.classList.toggle('all',b);
   if(a){
     for(const h of reel.hours)spot(h.dot,h.v,false);
     spot(here,picked.v,false);const [hx]=spotAt(here),hw=here.firstElementChild.offsetWidth;here.classList.toggle('l',hx+hw+22>W);
-    const taken=[label(here)]; // the chosen stop is named first; a town gives way, first to the other side, then altogether
-    for(const p of [...towns].sort((a,b)=>b.lo-a.lo)){const side=l=>{spot(p.b,(l?p.w:p.e).v,false);p.b.classList.toggle('l',l)};side(p.lo<reel.at[1]);let q=label(p.b);const bad=()=>q.a<4||q.b>W-4||taken.some(o=>hit(o,q));
+    const nudge=keep(here,18,true),own=label(here);own.a+=nudge.d;own.b+=nudge.d;own.t-=nudge.up;own.u-=nudge.up;const taken=[own,{a:hx-14,b:hx+14,t:spotAt(here)[1]-14,u:spotAt(here)[1]+14},...reel.hours.map(h=>{const [x,y]=spotAt(h.dot);return {a:x-8,b:x+8,t:y-8,u:y+8,town:h.town}})]; // no name may sit on another town's dot
+    // the chosen stop is named first; a town gives way, first to the other side, then altogether
+    for(const p of [...towns].sort((a,b)=>b.lo-a.lo)){const side=l=>{spot(p.b,(l?p.w:p.e).v,false);p.b.classList.toggle('l',l)};side(p.lo<reel.at[1]);let q=label(p.b);const bad=()=>q.a<4||q.b>W-4||taken.some(o=>o.town!==p.town&&hit(o,q));
       if(bad()){side(!p.b.classList.contains('l'));q=label(p.b)}const mute=p.town===picked.town||bad();p.b.classList.toggle('mute',mute);if(!mute)taken.push(q)}
     const c=trace(COAST);for(const p of coast.children)p.setAttribute('d',c);
   }
@@ -900,9 +897,8 @@ const trace=lines=>{let d='';for(const l of lines){let on=false;for(const p of l
 function drawCharts(fc){
   if(fc&&root.classList.contains('flat')){disc.setAttribute('cx',cam.x);disc.setAttribute('cy',cam.y);disc.setAttribute('r',cam.R);grid.setAttribute('d',trace(GRID))}
   for(const c of charts){const on=c===fc;if(c.route){const d=trace(c.legs);c.path.setAttribute('d',d);c.under.setAttribute('d',d);c.g.classList.toggle('on',on)}
-    for(const s of c.stops){spot(s.pin,s.v,false);s.pin.classList.toggle('on',on);s.pin.classList.toggle('l',on&&(s.left||dot(cam.E,s.v)<-.35));if(fc?!on:c.route&&reels.some(r=>dot(r.v,s.v)>.9995))s.pin.hidden=true}}
+    for(const s of c.stops){spot(s.pin,s.v,false);s.pin.classList.toggle('on',on);s.pin.classList.toggle('l',on&&(s.left||dot(cam.E,s.v)<-.35));if(on)keep(s.pin,16);if(fc?!on:c.route&&reels.some(r=>dot(r.v,s.v)>.9995))s.pin.hidden=true}}
 }
-{const l=$('#live');l.textContent=dusk();l.hidden=false} // the one line here that is true only today
 
 /* ------------------------------------------------------------------ 6. The photograph of the earth, taken again every frame. */
 const VS=`#version 300 es
