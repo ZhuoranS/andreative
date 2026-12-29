@@ -2,7 +2,7 @@
 
 - andreative/ — andreative.com (stealth Red Room)
 - andrewsu/ — andrewsu.andreative.com (5/15/30/∞ rationing)
-- travel/ — andreative.com/travel (Night Side: travel, in the order the light goes)
+- travel/ — andreative.com/travel (Almost Familiar: a journal of places you feel you have been before)
 
 Deployed via Cloudflare Pages direct upload.
 
@@ -10,7 +10,7 @@ Each site is one self-contained `index.html`: no build step, no dependencies, wi
 
 ---
 
-# Night Side: where it goes next
+# Almost Familiar: where it goes next
 
 > **Status: proposal.** Nothing below is built unless it says *exists*. To add a journey to today's site, follow the `ADDING A TRIP` comment in `travel/index.html`.
 
@@ -22,10 +22,11 @@ Each site is one self-contained `index.html`: no build step, no dependencies, wi
 
 ## 1. Concept
 
-### Recommended: Night Side
+### The name: Almost Familiar
 
-**Travel, in the order the light goes.** A magazine of places, hotels and journeys, arranged by the hour you'd want to be there, and entered through a live earth where evening is always arriving somewhere.
+**A journal of places you feel you have been before.** Travel, in the order the light goes: a magazine of places, hotels and journeys, arranged by the hour you'd want to be there, and entered through a live earth where evening is always arriving somewhere.
 
+- **Why the name:** a place can feel known before you arrive, from a film, a book, someone's story, or simply the light at that hour. Stories should earn the feeling, never announce it.
 - **Point of view:** when matters as much as where. A street at 9:25 PM is a different place from the same street at noon.
 - **Mood:** dusk, lamplight, dark water, then clean morning. Dry, first person, unhurried.
 - **References:** Monocle for usefulness, Kinfolk for restraint, a good hotel at 6 PM for everything else.
@@ -45,9 +46,9 @@ Someone who never thinks about film should love this as a travel magazine. A cin
 
 **Cinema should be detectable in the editor's taste before it is detectable in the subject matter.** The test: remove every film reference. If the page is no longer worth reading, it isn't ready.
 
-### Alternates
+### Former and alternate names
 
-- **Almost Familiar.** *A journal of places you feel you have been before.* The strongest alternate: it says the undertone out loud, beautifully, but loses the dusk globe.
+- **Night Side.** *The former name.* It matched the dusk globe, but suggested nightlife and left little room for daytime stories. The globe and the hours stay.
 - **Local Time** or **Second Light.** *One place, one hour.* Quieter and more photographic, with little room for journeys. *Local Time* becomes a department.
 - **Stand-In.** *Places that played somewhere else.* Openly for cinephiles, so too narrow to lead. It survives as an occasional story.
 
@@ -126,7 +127,7 @@ On today's page, the timecode becomes the local time of the story: *Macau, 9:25 
 
 ## 4. Editorial system
 
-**Typography.** Keep the four voices in `travel/`, but rebalance them: a light display serif for titles, a text serif for reading, an italic for asides, and the camera face only for the clock. Jean-Luc stays with the parent sites; Night Side should be a sibling, not a copy.
+**Typography.** Keep the four voices in `travel/`, but rebalance them: a light display serif for titles, a text serif for reading, an italic for asides, and the camera face only for the clock. Jean-Luc stays with the parent sites; Almost Familiar should be a sibling, not a copy.
 
 **Grid.** Twelve columns, one idea per screen. Keep the existing layouts (full, half, strip, tall, small, plate, type) and add **essay**, a plain 65-character column for 2,000 words and up. Long reading never happens over a moving picture.
 
@@ -253,4 +254,4 @@ Use a flat **MapLibre** map with a custom dark style for street-level directions
 
 **Open question**
 
-- Does Night Side stay at andreative.com/travel or get its own domain?
+- Does Almost Familiar stay at andreative.com/travel or get its own domain?
