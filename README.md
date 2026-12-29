@@ -2,7 +2,7 @@
 
 - andreative/ — andreative.com (stealth Red Room)
 - andrewsu/ — andrewsu.andreative.com (5/15/30/∞ rationing)
-- travel/ — andreative.com/travel (Almost Familiar: a journal of places you feel you have been before)
+- travel/ — andreative.com/travel (Almost Familiar: a travel journal of places you feel you have been before)
 
 Deployed via Cloudflare Pages direct upload.
 
@@ -14,7 +14,7 @@ Each site is one self-contained `index.html`: no build step, no dependencies, wi
 
 > **Status: proposal.** Nothing below is built unless it says *exists*. To add a journey to today's site, follow the `ADDING A TRIP` comment in `travel/index.html`.
 
-**What exists.** A live WebGL earth framed at dusk, and one journey, *Thirteen Hours*: eleven hotels around the Pearl River Delta, in the order the light goes. The writing already leads with place. The interface is more openly filmic than it should be: reels, scene numbers, sprocket holes, a 25 fps timecode.
+**What exists.** A live WebGL earth framed at dusk, and one journey, *Thirteen Hours*: eleven hotels around the Pearl River Delta, in the order the light goes. Below the opening there is a short introduction and an index of previews. The globe also carries routes and places from one list (`PLACES AND ROUTES` in the same file): an upcoming Qatar Airways review, SFO–DOH–HKG, and the four places in the `andrewsu/` bio. The writing already leads with place. The interface is more openly filmic than it should be: reels, scene numbers, sprocket holes, a 25 fps timecode.
 
 **What's next.** More places, a quieter interface, and a second layer for readers who know their films.
 
@@ -24,7 +24,7 @@ Each site is one self-contained `index.html`: no build step, no dependencies, wi
 
 ### The name: Almost Familiar
 
-**A journal of places you feel you have been before.** Travel, in the order the light goes: a magazine of places, hotels and journeys, arranged by the hour you'd want to be there, and entered through a live earth where evening is always arriving somewhere.
+**A travel journal of places you feel you have been before.** Travel, in the order the light goes: a magazine of places, hotels and journeys, arranged by the hour you'd want to be there, and entered through a live earth where evening is always arriving somewhere.
 
 - **Why the name:** a place can feel known before you arrive, from a film, a book, someone's story, or simply the light at that hour. Stories should earn the feeling, never announce it.
 - **Point of view:** when matters as much as where. A street at 9:25 PM is a different place from the same street at noon.
@@ -54,7 +54,7 @@ Someone who never thinks about film should love this as a travel magazine. A cin
 
 ## 2. The globe
 
-**First load.** A still photograph of the earth at dusk, composed like a magazine cover, with the title across it. If the live globe never arrives, this is the finished page, not an error state. One line: *It's always getting dark somewhere.* The live earth then takes over in the same position, city lights switching on along the edge. A second line is computed live: *Right now, the sun is setting in Lisbon.* No spinner, logo animation or "click to explore". *(Lines, live dusk and a plain fallback picture exist.)*
+**First load.** A still photograph of the earth at dusk, composed like a magazine cover, with the title across it and the strapline as its subtitle. If the live globe never arrives, this is the finished page, not an error state. The live earth then takes over in the same position, city lights switching on along the edge. As you scroll, a second line is computed live: *Right now, the sun is setting in Lisbon.* No spinner, logo animation or "click to explore". The introduction follows, under *It's always getting dark somewhere.* *(Lines, live dusk and a plain fallback picture exist.)*
 
 **Interaction**
 

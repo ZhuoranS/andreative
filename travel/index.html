@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Almost Familiar: a journal of places you feel you have been before</title>
-<meta name="description" content="A journal of places you feel you have been before. Start from a live globe, always framed where the sun is going down, and step into a journey scene by scene.">
+<title>Almost Familiar: a travel journal of places you feel you have been before</title>
+<meta name="description" content="A travel journal of places you feel you have been before. Start from a live globe, always framed where the sun is going down, and step into a journey scene by scene.">
 <link rel="canonical" href="https://andreative.com/travel/">
 <meta property="og:site_name" content="Almost Familiar">
 <meta property="og:title" content="Almost Familiar">
-<meta property="og:description" content="A journal of places you feel you have been before. Start from the globe.">
+<meta property="og:description" content="A travel journal of places you feel you have been before. Start from the globe.">
 <meta property="og:type" content="website"><meta property="og:url" content="https://andreative.com/travel/">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#000000">
@@ -201,7 +201,33 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 .js #lines{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #lines{max-width:34em;margin:0 auto;padding:2rem var(--edge)}#lines li{margin-top:.6em}
 html:not(.js) #sub,html:not(.js) #shelf,html:not(.js) .bar{display:none}
-.shelf{margin-top:150vh;min-height:var(--vh);padding-bottom:clamp(2rem,8vh,5rem)}
+.hint{grid-area:1/1;align-self:end;justify-self:center;pointer-events:none!important;padding-bottom:.75rem;font-size:.9375rem;line-height:1.2;color:#c9c2b4;text-align:center;text-shadow:0 0 6px #000,0 0 2px #000;transition:opacity .6s}
+.hint::after{content:"";display:block;width:.5rem;height:.5rem;margin:.1rem auto 0;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);animation:nudge 2.8s ease-in-out infinite}
+@keyframes nudge{0%,100%{translate:0 0;opacity:.55}50%{translate:0 4px;opacity:1}}
+.moved .hint{opacity:0}.moved .hint::after{animation:none}html:not(.js) .hint{display:none}html:not(.js) .intro{margin-top:0;min-height:0}
+.js[data-view=door] #sub{bottom:3.6rem}
+
+/* ---------- The introduction, and the index: a preview of each post, never the post ---------- */
+.intro{margin-top:60vh;min-height:var(--vh);padding:clamp(2rem,8vh,5rem) var(--edge);display:flex;align-items:center;pointer-events:none}
+.hello{width:min(44vw,34rem)}
+.hello h2{font-size:clamp(2.5rem,4.3vw,4.5rem);line-height:1;letter-spacing:-.032em;margin-bottom:.6em}.hello p+p{margin-top:.9em}
+.toc{width:min(47vw,36rem);padding:1.6rem 0 0 var(--edge)}
+.toc a{display:grid;grid-template-columns:5.2rem 1fr auto;gap:0 1rem;align-items:baseline;padding:.4rem 0;text-decoration:none;font-size:1.0625rem;line-height:1.35}
+.toc .c{font-variant-numeric:lining-nums tabular-nums;text-align:right}.toc .c,.toc .p{color:#b9b2a4}.toc .p{font-size:.9375rem}
+.toc.plain li{display:flex;justify-content:space-between;gap:1rem;padding:.4rem 0;font-size:1.0625rem;line-height:1.35}
+.toc a:hover .n,.toc a:focus-visible .n{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.22em}
+.arcs{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;opacity:0;transition:opacity .4s;fill:none}.arcs.show{opacity:1}
+.arcs .line{stroke:#ffd08a;stroke-width:1.5;opacity:.3;transition:opacity .4s}.arcs .under{stroke:#000;stroke-width:4;opacity:0;transition:opacity .4s}.arcs .on .line{opacity:.95}.arcs .on .under{opacity:.5}
+.arcs .upcoming .line{stroke-dasharray:5 5}
+.arcs .disc{fill:#04070d;stroke:#4f7fb8;stroke-width:1.25}.arcs .grid{stroke:#8fa9c9;stroke-width:.75;opacity:.28}.arcs .plain{opacity:0;transition:opacity .7s}.flat.charted .arcs .plain{opacity:1}
+.flat.charted .still{opacity:0}
+.pins.show .stop{pointer-events:none}.pins .stop span{opacity:0;transition:opacity .4s}.pins .stop.on span{opacity:1}
+.pins .stop::before{left:-4px;top:-4px;width:8px;height:8px;border-color:#ffd08a;opacity:.45}.pins .stop.on::before{opacity:1;background:#000;border-color:#ffd08a;box-shadow:0 0 0 3px rgba(0,0,0,.75)}
+.pins .lived::before,.pins .lived.on::before{left:-2.5px;top:-2.5px;width:5px;height:5px;border:0;background:#fff3d9;box-shadow:0 0 0 2px rgba(0,0,0,.6),0 0 10px 3px rgba(255,220,160,.45)}
+@media(min-width:900px){.can.mapped .head{max-width:49vw;min-height:calc(var(--vh)*.64)}.can.mapped h3{font-size:clamp(3rem,6.4vw,7rem)}}
+.soon .strip35{--fh:clamp(6rem,15vh,9rem);overflow:hidden}.soon .strip35 .f{filter:none}.soon .card small{display:block;font:400 .9375rem/1.3 Text,Georgia,serif;color:#c9c2b4;margin-top:.35em}
+.soon .strip35 li::before,.soon .strip35 li::after{-webkit-mask-size:20% 100%;mask-size:20% 100%}
+.shelf{margin-top:12vh;min-height:var(--vh);padding-bottom:clamp(2rem,8vh,5rem)}
 .shelf h2{padding:clamp(.9rem,2.8vh,1.8rem) var(--edge) 0;font:400 1.1875rem/1.4 Text,Georgia,serif;letter-spacing:0}
 .can{pointer-events:none}.can+.can{margin-top:clamp(3rem,12vh,7rem)}
 .can .head{padding:clamp(.3rem,2.4vh,2rem) var(--edge) clamp(.8rem,3vh,2rem);min-height:calc(var(--vh) - clamp(9rem,24vh,14rem) - 54px - 10.4rem);max-width:58rem;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;pointer-events:none}
@@ -289,20 +315,23 @@ html:not(.js) #sub,html:not(.js) #shelf,html:not(.js) .bar{display:none}
 @media(max-width:899px){
   .sky{--gr:min(60vw,calc(var(--vh)*.36));--gy:calc(var(--vh)*.43)}
   .opening h1{font-size:clamp(4.6rem,25vw,12rem);line-height:.78}
-  .shelf{margin-top:120vh}.can .head{min-height:0;padding-top:38svh}.can .meta{font-size:1rem}
+  .intro{padding-top:42svh;align-items:flex-start;background:linear-gradient(transparent 32svh,#000 43svh)}.hello{width:100%}
+  .toc{width:100%;padding:1rem var(--edge) 0}.toc a{grid-template-columns:4.7rem 1fr;gap:0 .9rem;padding:.6rem 0}.toc .p{grid-column:2}
+  .soon .strip35 li::before,.soon .strip35 li::after{-webkit-mask-size:25% 100%;mask-size:25% 100%}.soon .strip35{--fh:5.6rem}.soon .strip35 .f{aspect-ratio:1.12}.soon .strip35 .card{padding:.3rem}.soon .card small{font-size:.8125rem}
+  .shelf{margin-top:0}.can .head{min-height:0;padding-top:38svh}.can .meta{font-size:1rem}
   .js .index{padding:46svh 0 0;margin-top:calc(-1*var(--vh))}.panel h2{font-size:3.6rem}
   .js[data-view=post] #sub{bottom:auto;top:39svh}
   .js[data-view=post] #sub{width:calc(100% - 2.5rem)}.can:not(.blank){background:linear-gradient(transparent 32svh,#000 43svh)}.js[data-view=door] .bar a.door{justify-self:end}
   .bar .mine{display:none}.chk,.over-w{margin-top:4.5rem}
 }
 @media(min-width:900px) and (max-height:800px){.can h3{font-size:clamp(3rem,6vw,5rem)}.num+h3{margin-top:.2em!important}.can .line{text-wrap:balance;margin-top:.6em}}
-@media(max-width:899px) and (max-height:619px),(min-width:900px) and (max-height:619px){.can .head{min-height:0;padding-top:4rem}}
+@media(max-width:899px) and (max-height:619px),(min-width:900px) and (max-height:619px){.can .head{min-height:0;padding-top:4rem}.can.mapped .head{padding-top:40svh}}
 @media(max-height:619px) and (orientation:landscape){.opening h1{font-size:min(17.2vw,calc(var(--vh)*.32))}} /* short screens: keep the title clear of the links and the subtitle */
 @media(max-width:480px){.tc{font-size:1rem}.strip35{--fh:9.4rem}}
-@media(prefers-reduced-motion:reduce){.js .shot{position:relative!important}.js .hour[data-frames*="/"]{height:auto!important}.js .hour[data-frames*="/"] .words{margin-top:0!important}.js .hour[data-frames] .pic{position:relative}.shelf{margin-top:30vh}}
+@media(prefers-reduced-motion:reduce){.js .shot{position:relative!important}.js .hour[data-frames*="/"]{height:auto!important}.js .hour[data-frames*="/"] .words{margin-top:0!important}.js .hour[data-frames] .pic{position:relative}.intro{margin-top:30vh}}
 @media(prefers-reduced-motion:reduce) and (min-width:900px) and (min-height:620px){.js .hour.full .pic{position:absolute}}
 @media(prefers-reduced-motion:no-preference){.js .hour[data-frames*="/"] .subs li{position:absolute;bottom:0;opacity:0}.js .hour[data-frames*="/"] .subs li.on{opacity:1}}
-@media print{.bar,.shelf{display:none!important}}
+@media print{.bar,.shelf,.hint{display:none!important}}
 .p-headland{background-image:url(data:image/webp;base64,UklGRpQAAABXRUJQVlA4IIgAAACwBQCdASowACAAPuliqk2pJaQiKq35IB0JZQDE2FDgVwhdUleYh0LVo1fW/HkeP1NQVE+V+AAA/vYElTXG9Yampu4TnE7Zq7wlHyjy7xWcHuT/G71+IIcGPaMsf79vKtsBSxnm0bCtYz0Au8lHnmG6jEEEb6lSrAPau1nl3Tiu8aLkwbIYgAAA)}
 .p-harbour{background-image:url(data:image/webp;base64,UklGRpAAAABXRUJQVlA4IIQAAABQBgCdASowACAAPulWpE2pJCMiNVgMASAdCWUAt7tT2xyiDZOKhA477u65WGWUjkqSUCdMoieeZ8e4AAD5nii5e9q2p9bv2VFFH66VlBbDPTdgvhR0ppHFE1/VX7XWYprQAHujf6QHJaw1rSFicXxHqndohB4AIjO/89CwGMEt79xgAAA=)}
 .p-river{background-image:url(data:image/webp;base64,UklGRrIAAABXRUJQVlA4IKYAAABwBgCdASowAB0APu1qrlAppaQipWzJMB2JQBdmdgC11N8Ox3qa8XoPkNlkdMNd6l43tOC26gl1aU966sAA/vVruBOjaP85386hMa4rmoFcP2VPUCGlmHKOvljTtF5jiwVGLEIHQngHi/urx3m6KTguaE2m7/Wt0SOTOThIju4Orz0mStn7YPF37w08yzgxW2mD6TChtSOU49ONJk+HJxquAfQiwAAA)}
@@ -325,6 +354,7 @@ html:not(.js) #sub,html:not(.js) #shelf,html:not(.js) .bar{display:none}
     <div class="bay" aria-hidden="true"></div>
     <canvas id="earth" aria-hidden="true"></canvas>
     <div class="pins post" id="pins" role="group" aria-label="Places on the map"></div>
+    <svg class="arcs door" id="arcs" aria-hidden="true"></svg>
     <div class="pins door" id="dpins" role="group" aria-label="Reels on the globe"></div>
     <p class="sub" id="sub" aria-hidden="true"></p>
   </div>
@@ -332,13 +362,19 @@ html:not(.js) #sub,html:not(.js) #shelf,html:not(.js) .bar{display:none}
     <div class="opening">
       <nav aria-label="Almost Familiar"><a href="#reels">Go to the reels</a><!--email_off--><a href="mailto:hello@andreative.com" target="_blank" rel="noopener noreferrer">Write to me</a><!--/email_off--></nav>
       <h1>Almost Familiar</h1>
+      <p class="hint" id="hint" aria-hidden="true">Scroll</p>
     </div>
     <ol id="lines">
-      <li>It’s always getting dark somewhere.</li>
+      <li>A travel journal of places you feel you have been before.</li>
       <li>Follow the edge of the light and you’ll find a place to begin.</li>
-      <li>Every journey here is a reel. It runs when you scroll, and stops when you do.</li>
     </ol>
-    <div class="shelf" id="reels"><div id="shelf"><h2 id="shelfh" tabindex="-1">A journal of places you feel you have been before.</h2></div></div>
+    <section class="intro" id="intro" aria-labelledby="introh"><div class="hello">
+      <h2 id="introh">It’s always getting dark somewhere.</h2>
+      <p>Some places you know before you get there. It might be a book, or a film you half remember, or only the light at that hour.</p>
+      <p>This is a travel journal of those places, kept by the clock: where I’d want to be, and when I’d want to walk in. If I haven’t been yet, it says so.</p>
+      <p>Every journey here is a reel. It runs when you scroll, and stops when you do.</p>
+    </div></section>
+    <div class="shelf" id="reels"><div id="shelf"><h2 id="shelfh" tabindex="-1">Index. What’s here, and what’s coming.</h2></div></div>
   </div>
   <div class="over index post" id="index">
     <div class="panel">
@@ -353,10 +389,10 @@ html:not(.js) #sub,html:not(.js) #shelf,html:not(.js) .bar{display:none}
 
 <!--
   ADDING A TRIP
-  The front door, the globe, the shelf and the timecode are all read from this one list. Copy a whole <li class="reel">…</li>, paste it below the last one, and change:
+  The front door, the globe, the index and the timecode are all read from this one list. (Routes, places without a post and posts still to come are in the list above.) Copy a whole <li class="reel">…</li>, paste it below the last one, and change:
     data-place   where it is, as you would say it                  e.g. Lisbon
     data-title   what the reel is called                         e.g. Alfama, Late
-    data-line    one sentence for the shelf at the front door
+    data-line    one sentence for its preview in the index
     data-at      latitude,longitude to centre on                  e.g. 38.72,-9.14
     data-date    the night in question, for the real sun          e.g. 2027-03-14
     data-zone    hours ahead of UTC on that date                  e.g. 0
@@ -371,6 +407,30 @@ html:not(.js) #sub,html:not(.js) #shelf,html:not(.js) .bar{display:none}
   Layouts: full, full r, half, half l, strip, tall, small, plate, plate r, type (no picture). Add "day" once the sun is up.
   Times, the index, the pins, the sunset and the light on the earth all follow from that.
 -->
+<!--
+  PLACES AND ROUTES
+  Everything else on the globe, and in the index, is read from this list. Nothing in the script needs to change to add one.
+    data-status  upcoming: a post that isn't published. It gets a preview that says so, no link, and a dashed line.
+                 lived: places with a small light and no post.
+    data-route   add it to join the places up, in order, along the great circle.
+    data-title, data-line, data-meta   the words in the preview. Only what is true today.
+    Inside, one <li> for each place: data-at is latitude,longitude; data-code is an optional short label for the globe; data-note an optional detail;
+                 data-side="left" puts the label on the other side, when two are close.
+  When an upcoming post is published, add its <li class="reel"> to the posts below with data-chart set to the data-id here.
+  The separate preview then goes, the line turns solid, and the reel's own preview turns the globe to the route.
+-->
+<ol id="charts" hidden>
+<li data-id="sfo-doh-hkg" data-status="upcoming" data-route data-title="San Francisco, Doha, Hong Kong" data-line="A review of Qatar Airways, the long way round." data-meta="SFO to DOH to HKG."><ol>
+  <li data-at="37.619,-122.375" data-code="SFO">San Francisco</li>
+  <li data-at="25.273,51.608" data-code="DOH">Doha</li>
+  <li data-at="22.308,113.918" data-code="HKG">Hong Kong</li></ol></li>
+<li data-id="water" data-status="lived" data-title="Near water" data-line="I’ve always lived beside some. These are the smaller lights on the globe."><ol>
+  <li data-at="39.94,116.385" data-note="Shichahai">Beijing</li>
+  <li data-at="42.05,-87.68" data-side="left" data-note="Lake Michigan">Evanston</li>
+  <li data-at="40.72,-73.97" data-note="The East River">New York</li>
+  <li data-at="37.7,-122.3" data-note="The Bay">The Bay Area</li></ol></li>
+</ol>
+
 <ol id="posts">
 <li class="reel" id="delta" data-title="Thirteen Hours" data-line="Eleven hotels around one river mouth, in the order the light goes." data-place="Pearl River Delta" data-at="22.56,113.80" data-sun="22.302,114.174" data-date="2026-12-29" data-zone="8" data-closeup>
   <div class="lead">
@@ -554,7 +614,10 @@ const reels=$$('#posts>.reel').map((el,n)=>{
   });
   return {el,n:n+1,at,sun:(el.dataset.sun||el.dataset.at).split(',').map(Number),zone:Number(el.dataset.zone),closeup:'closeup' in el.dataset,date:el.dataset.date.split('-').map(Number),title:el.dataset.title,place:el.dataset.place,line:el.dataset.line||'',stops,hours:stops.filter(s=>!s.turn)};
 });
-let reel=reels[0],view=root.dataset.view||'door';
+const charts=$$('#charts>li').map(el=>({el,id:el.dataset.id,status:el.dataset.status,route:'route' in el.dataset,title:el.dataset.title,line:el.dataset.line,meta:el.dataset.meta||'',
+  stops:$$('li',el).map(s=>({name:tidy(s.textContent),code:s.dataset.code||'',note:s.dataset.note||'',left:s.dataset.side==='left',at:s.dataset.at.split(',').map(Number)}))}));
+for(const c of charts){c.chart=c;c.reel=reels.find(r=>r.el.dataset.chart===c.id);if(c.reel){c.reel.chart=c;c.status='published'}}
+let reel=reels[0],focus=reel,view=root.dataset.view||'door'; // focus: whichever preview the globe is turned to
 
 /* ------------------------------------------------------------------ 2. Where the sun is. */
 function sunUTC(ms){ // NOAA's short form: declination and the equation of time
@@ -577,22 +640,38 @@ function dusk(){ // the city closest to sunset at this minute, and which side of
   const a=best.alt,n=best.name;return a>5?`${n} is next to lose the sun.`:a>.6?`In ${n}, the sun is about to go.`:a<-6?`In ${n}, it’s already dark.`:a<-2?`In ${n}, it has just gone.`:`Right now, the sun is setting in ${n}.`;
 }
 
-/* ------------------------------------------------------------------ 3. The door: a shelf of reels, made from the posts. */
-const shelf=$('#shelf'),dpins=$('#dpins'),sub=$('#sub');
+/* ------------------------------------------------------------------ 3. The door: an index with a preview of each reel, made from the posts. */
+const shelf=$('#shelf'),dpins=$('#dpins'),sub=$('#sub'),intro=$('#intro'),hello=$('.hello');
 const day=r=>new Date(Date.UTC(r.date[0],r.date[1]-1,r.date[2])).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
 for(const r of reels){
   const box=make('article','can'),head=make('div','head'),h=make('h3'),go=make('a','',r.title),strip=make('ol','strip35'),cap=make('p','cap sub',''),H=r.hours,rest='Pick a frame to start there, or play it from the top.';
   go.href='#'+r.el.id;h.append(go);const play=make('a','play','Play reel '+r.n);play.href='#'+r.el.id;play.setAttribute('aria-label',`Play reel ${r.n}, ${r.title}`);
-  head.append(make('p','num','Reel '+r.n),h,make('p','line',r.line),make('p','meta',`${r.place}. ${day(r)}. ${H.length} scene${H.length>1?'s':''}, ${clock(H[0].t)} to ${clock(H[H.length-1].t)}.`),play);
+  head.append(make('p','num','Reel '+r.n+'. Published'),h,make('p','line',r.line),make('p','meta',`${r.place}. ${day(r)}. ${H.length} scene${H.length>1?'s':''}, ${clock(H[0].t)} to ${clock(H[H.length-1].t)}.`),play);
   strip.setAttribute('aria-label','Scenes in '+r.title);cap.setAttribute('aria-hidden','true');cap.textContent=rest;
   H.forEach((s,i)=>{const li=make('li'),a=make('a'),f=make('span','f '+s.art);a.href='#'+s.el.id;a.setAttribute('aria-label',`Scene ${i+1}, ${clock(s.t)}: ${s.name}`);if(!s.art)f.append(make('span','card',s.name));
     a.append(f,make('span','ep',(i+1)+'A'),make('span','ep t',clock(s.t)));li.append(a);strip.append(li);
     const on=()=>{cap.textContent=s.name+'. '+(s.subs[0]?tidy(s.subs[0].textContent):s.town+'.')},off=()=>{cap.textContent=rest};a.addEventListener('pointerenter',on);a.addEventListener('focus',on);a.addEventListener('pointerleave',off);a.addEventListener('blur',off)});
-  box.append(head,strip,cap);shelf.append(box);r.box=box;
+  const toc=make('ol','toc'),row=(id,time,name,town)=>{const li=make('li'),a=make('a');a.href='#'+id;a.append(make('span','c',time),make('span','n',name),make('span','p',town));li.append(a);toc.append(li)};
+  toc.setAttribute('aria-label','Contents of '+r.title);H.forEach(s=>row(s.el.id,clock(s.t),s.name,s.town));
+  const notes=$('.after h2[id]',r.el);if(notes)row(notes.id,'After',tidy(notes.textContent).replace(/\.$/,''),'Notes');
+  box.append(head,strip,cap,toc);shelf.append(box);r.box=box;
   const pin=make('a','pin');pin.href='#'+r.el.id;pin.tabIndex=-1;pin.append(make('span','',r.title));pin.setAttribute('aria-label',`Reel ${r.n}, ${r.title}, on the globe`);dpins.append(pin);r.pin=pin;r.v=vec(...r.at);
-  const look=()=>{if(view==='door'){reel=r;wake()}};box.addEventListener('pointerenter',look);box.addEventListener('focusin',look);pin.addEventListener('focus',look);
+  const look=()=>{if(view==='door'){focus=reel=r;wake()}};box.addEventListener('pointerenter',look);box.addEventListener('focusin',look);pin.addEventListener('focus',look);
 }
-{const blank=make('div','can blank'),st=make('div','strip35');for(let i=0;i<8;i++){const c=make('span','cell');c.append(make('span','f'));st.append(c)}st.setAttribute('aria-hidden','true');blank.append(make('p','num','Reel '+(reels.length+1)),make('p','line','Not shot yet. It goes here when there’s something on it.'),st);shelf.append(blank)}
+for(const c of charts){ // the middle of the smallest circle that holds every stop, so a route is seen whole
+  for(const s of c.stops)s.v=vec(...s.at);let m=[0,0,0];for(const s of c.stops)m=m.map((x,i)=>x+s.v[i]);const unit=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l)};m=unit(m);
+  for(let i=1;i<400;i++){const w=c.stops.reduce((a,b)=>dot(a.v,m)<dot(b.v,m)?a:b).v;m=unit(m.map((x,k)=>x+(w[k]-x)/(i+1)))}
+  c.la=clamp(Math.asin(m[2])/D,-72,72);c.lo=Math.atan2(m[1],m[0])/D;
+  c.stops.forEach(s=>{s.pin=make('span','pin stop '+c.status);s.pin.setAttribute('aria-hidden','true');s.pin.append(make('span','',s.code||s.name));dpins.append(s.pin)});
+  if(c.reel){c.box=c.reel.box;continue}
+  const soon=c.status==='upcoming',box=make('article','can mapped'+(soon?' soon':'')),head=make('div','head');
+  head.append(make('p','num',soon?'Upcoming. Not published yet':'Not a post'),make('h3','',c.title),make('p','line',c.line));if(c.meta)head.append(make('p','meta',c.meta));box.append(head);
+  const ol=make('ol',soon?'strip35':'toc plain');ol.setAttribute('aria-label',soon?'The route':'Places');
+  for(const s of c.stops){const li=make('li');if(soon){const f=make('span','f'),k=make('span','card'),n=make('span','',s.code||s.name);if(s.code)n.append(make('small','',s.name));k.append(n);f.append(k);li.append(f)}else li.append(make('span','n',s.name),make('span','p',s.note));ol.append(li)}
+  if(soon)for(let i=0;i<8;i++){const li=make('li');li.setAttribute('aria-hidden','true');li.append(make('span','f'));ol.append(li)}
+  box.append(ol);shelf.append(box);c.box=box;const look=()=>{if(view==='door'){focus=c;wake()}};box.addEventListener('pointerenter',look);
+}
+if(!charts.some(c=>c.status==='upcoming')){const blank=make('div','can blank'),st=make('div','strip35');for(let i=0;i<8;i++){const c=make('span','cell');c.append(make('span','f'));st.append(c)}st.setAttribute('aria-hidden','true');blank.append(make('p','num','Reel '+(reels.length+1)),make('p','line','Not shot yet. It goes here when there’s something on it.'),st);shelf.append(blank)}
 
 /* ------------------------------------------------------------------ 4. A post opens on its map: every scene, by the hour. */
 const list=$('#list'),slider=$('#hour'),now=$('#now'),title=$('#ih'),pins=$('#pins'),whole=$('#whole');
@@ -632,7 +711,7 @@ whole.addEventListener('click',()=>{farT=farT?0:1;drag.lon=drag.lat=0;if(calm.ma
 /* ------------------------------------------------------------------ 5. The camera. One set of numbers, shared by the picture and the pins. */
 const sky=$('.sky'),globe=$('#globe'),canvas=$('#earth'),still=$('.still'),bay=$('.bay'),LEAN=38;
 let W=1,H=1,wide=true,hero={},rack={},near={},wideR=1,v=view==='post'?1:0,turnK=0;
-const cam={x:0,y:0,R:1,E:[0,0,0],N:[0,0,0],F:[0,0,0],k:0,sun:[1,0,0]},drag={lon:0,lat:0,vx:0,vy:0,on:false},eye={lat:reel.at[0],lon:reel.at[1],sl:0,so:0};
+const cam={x:0,y:0,R:1,E:[0,0,0],N:[0,0,0],F:[0,0,0],k:0,sun:[1,0,0]},drag={lon:0,lat:0,vx:0,vy:0,on:false},eye={lat:reel.at[0],lon:reel.at[1],sl:0,so:0,c:0};
 function measure(){
   W=sky.clientWidth;H=sky.clientHeight;wide=W>=900;
   hero={x:W*.5,y:H*(wide?.485:.43),R:wide?Math.min(H*.54,W*.38):Math.min(W*.6,H*.36)};
@@ -641,11 +720,12 @@ function measure(){
   sub.style.left=view==='post'&&wide?near.x+'px':'50%';
 }
 function aim(ms){
-  const top=globe.getBoundingClientRect().top;turnK=ease((-top/Math.max(1,shelf.parentNode.offsetTop)-.08)/.86);
+  const top=globe.getBoundingClientRect().top;turnK=ease((-top/Math.max(1,intro.offsetTop)-.08)/.86);
   /* the door: the planet turns under a fixed light, so the picture is always of somewhere at dusk */
-  const s0=sunUTC(Date.now()),s1=sunAt(reel,reel.set??1080),q=calm.matches?1:.07,lo0=s0.lon+90+LEAN;
-  eye.lat+=(reel.at[0]*.6-eye.lat)*q;eye.lon+=wrap(reel.at[1]+LEAN-eye.lon)*q;eye.so+=wrap(s1.lon-eye.so)*q;eye.sl+=(s1.lat-eye.sl)*q;
-  const kd=turnK,A={x:mix(hero.x,rack.x,kd),y:mix(hero.y,rack.y,kd),R:mix(hero.R,rack.R,kd),la:mix(11,eye.lat,kd),lo:lo0+wrap(eye.lon-lo0)*kd,sl:mix(s0.lat,eye.sl,kd),so:s0.lon+wrap(eye.so-s0.lon)*kd};
+  const s0=sunUTC(Date.now()),s1=sunAt(reel,reel.set??1080),q=calm.matches||dead?1:.07,c=focus.chart,lo0=s0.lon+90+LEAN;
+  const to=c?{la:c.la,lo:c.lo,sl:s0.lat,so:c.lo-90-LEAN}:{la:reel.at[0]*.6,lo:reel.at[1]+LEAN,sl:s1.lat,so:s1.lon}; // a route is seen from above its middle, with dusk on the same side
+  eye.lat+=(to.la-eye.lat)*q;eye.lon+=wrap(to.lo-eye.lon)*q;eye.so+=wrap(to.so-eye.so)*q;eye.sl+=(to.sl-eye.sl)*q;eye.c+=((c&&!wide?1:0)-eye.c)*q;
+  const kd=turnK,A={x:mix(hero.x,mix(rack.x,W*.5,eye.c),kd),y:mix(hero.y,rack.y,kd),R:mix(hero.R,rack.R*mix(1,.9,eye.c),kd),la:mix(11,eye.lat,kd),lo:lo0+wrap(eye.lon-lo0)*kd,sl:mix(s0.lat,eye.sl,kd),so:s0.lon+wrap(eye.so-s0.lon)*kd};
   /* the post: close enough to read the streets by */
   const f=ease(far),Rn=reel.closeup?near.R:near.R/24,s2=sunAt(reel,t),pullB=f,B={x:near.x,y:near.y,R:Math.exp(mix(Math.log(Rn),Math.log(wideR),f)),la:reel.at[0]-9*pullB,lo:reel.at[1],sl:s2.lat,so:s2.lon};
   const e=ease(v),R=Math.exp(mix(Math.log(A.R),Math.log(B.R),e)),w=(1-e)*Math.min(1,A.R/R);
@@ -660,9 +740,23 @@ const spot=(el,v3,lo)=>{const x=cam.x+dot(cam.E,v3)*cam.R,y=cam.y-dot(cam.N,v3)*
 function place(){
   const a=v>.97&&far<.05,b=v<.03&&turnK>.9;pins.classList.toggle('show',a);dpins.classList.toggle('show',b);
   if(a)for(const p of towns)spot(p.b,p.v,p.lo<reel.at[1]);
-  if(b)for(const r of reels)spot(r.pin,r.v,false);
+  const fc=focus.chart;root.classList.toggle('charted',!!fc&&b);arcs.classList.toggle('show',b);
+  if(b){for(const r of reels){spot(r.pin,r.v,false);if(fc&&fc!==r.chart)r.pin.hidden=true}drawCharts(fc)}
   root.classList.toggle('close',cam.k>.5);
-  if(view==='post')tell(v>.9?voice:'');else tell(turnK<.1?LINES[0]:turnK<.46?LINES[1]:turnK<.86?LINES[2]:'');
+  if(view==='post')tell(v>.9?voice:'');else tell(hello.getBoundingClientRect().top<H-20?'':turnK<.1?LINES[0]:LINES[1]);
+}
+/* Routes: great circles, lifted a little off the ground, and cut where the earth is in front of them. */
+const arcs=$('#arcs'),svg=(tag,cls,to)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);if(cls)e.setAttribute('class',cls);to.append(e);return e};
+const plain=svg('g','plain',arcs),disc=svg('circle','disc',plain),grid=svg('path','grid',plain); // without WebGL a route is drawn on a plain chart, since the still only shows one side
+for(const c of charts)if(c.route){c.g=svg('g',c.status,arcs);c.under=svg('path','under',c.g);c.path=svg('path','line',c.g);
+  c.legs=c.stops.slice(1).map((s,i)=>{const a=c.stops[i].v,b=s.v,w=Math.acos(clamp(dot(a,b),-1,1)),n=Math.max(12,Math.ceil(w/D/2)),o=[];
+    for(let k=0;k<=n;k++){const u=k/n,p=Math.sin((1-u)*w)/Math.sin(w),q=Math.sin(u*w)/Math.sin(w),h=1+.035*w*Math.sin(Math.PI*u);o.push(a.map((x,j)=>(x*p+b[j]*q)*h))}return o})}
+const GRID=[];for(let lo=-180;lo<180;lo+=30){const l=[];for(let la=-90;la<=90;la+=6)l.push(vec(la,lo));GRID.push(l)}for(let la=-60;la<=60;la+=30){const l=[];for(let lo=0;lo<=360;lo+=6)l.push(vec(la,lo));GRID.push(l)}
+const trace=lines=>{let d='';for(const l of lines){let on=false;for(const p of l){const x=dot(cam.E,p),y=dot(cam.N,p),seen=dot(cam.F,p)>0||x*x+y*y>1;if(seen)d+=(on?'L':'M')+(cam.x+x*cam.R).toFixed(1)+' '+(cam.y-y*cam.R).toFixed(1);on=seen}}return d};
+function drawCharts(fc){
+  if(fc&&root.classList.contains('flat')){disc.setAttribute('cx',cam.x);disc.setAttribute('cy',cam.y);disc.setAttribute('r',cam.R);grid.setAttribute('d',trace(GRID))}
+  for(const c of charts){const on=c===fc;if(c.route){const d=trace(c.legs);c.path.setAttribute('d',d);c.under.setAttribute('d',d);c.g.classList.toggle('on',on)}
+    for(const s of c.stops){spot(s.pin,s.v,false);s.pin.classList.toggle('on',on);s.pin.classList.toggle('l',on&&(s.left||dot(cam.E,s.v)<-.35));if(fc?!on:c.route&&reels.some(r=>dot(r.v,s.v)>.9995))s.pin.hidden=true}}
 }
 const LINES=$$('#lines li').map(l=>tidy(l.textContent));LINES[1]=dusk();$$('#lines li')[1].textContent=LINES[1];
 
@@ -754,7 +848,7 @@ function draw(){
 function flat(){ // no WebGL: the same two views, already developed
   const R=near.R,s=R*2.3*D;Object.assign(bay.style,{width:s+'px',height:s+'px',left:near.x-s/2+'px',top:near.y-s/2+'px'});
   if(view==='post'&&reel.closeup&&v>.5){cam.k=1;cam.R=R;cam.x=near.x;cam.y=near.y;point(reel.at[0],reel.at[1])}
-  else{const z=cam.R*2.3;if(v<.5){point(11,reel.at[1]+LEAN);const b=still.offsetWidth;still.style.transform=`translate(${cam.x-still.offsetLeft-b/2}px,${cam.y-still.offsetTop-b/2}px) scale(${z/b})`}}
+  else if(!(focus.chart&&view==='door'&&turnK>.9)){const z=cam.R*2.3;if(v<.5){point(11,reel.at[1]+LEAN);const b=still.offsetWidth;still.style.transform=`translate(${cam.x-still.offsetLeft-b/2}px,${cam.y-still.offsetTop-b/2}px) scale(${z/b})`}}
 }
 
 /* ------------------------------------------------------------------ 7. The loop. It only runs while something is moving and someone can see it. */
@@ -800,7 +894,7 @@ function survey(){ // where every frame sits on the page, for the timecode and t
 }
 function reelTick(){
   due=0;const y=scrollY,vh=innerHeight;wake();
-  if(view!=='post')return;
+  if(view!=='post'){const all=[...reels,...charts.filter(c=>!c.reel)],at=vh*(wide?.45:.6);let f=reels[0];for(const o of all)if(o.box.getBoundingClientRect().top<at)f=o;focus=f;if(!f.stops||reels.includes(f))reel=f;return}
   let tm=T;if(marks.length&&y>=marks[0][0]-vh*.5){tm=marks[marks.length-1][1];const at=Math.max(y,marks[0][0]);for(let i=1;i<marks.length;i++)if(at<marks[i][0]){const [a,p]=marks[i-1],[b,q]=marks[i];tm=mix(p,q,(at-a)/Math.max(1,b-a));break}}
   tc.textContent=code(tm);
   const rolling=marks.length&&y>=marks[0][0]-vh*.5;bar.classList.toggle('rolling',!!rolling);
@@ -819,6 +913,7 @@ function reelTick(){
 const ask=()=>{if(!due)due=requestAnimationFrame(reelTick)};
 jog.addEventListener('input',()=>{const c=cuts[+jog.value];if(c)scrollTo({top:c.y,behavior:'instant'})});
 addEventListener('scroll',ask,{passive:true});
+const moved=()=>{if(scrollY>8){root.classList.add('moved');removeEventListener('scroll',moved)}};addEventListener('scroll',moved,{passive:true}); // the hint has done its job
 let pending=0;const remeasure=()=>{cancelAnimationFrame(pending);pending=requestAnimationFrame(()=>{measure();lastDraw=0;survey();ask();wake()})};
 new ResizeObserver(remeasure).observe($('#posts'));addEventListener('resize',remeasure);calm.addEventListener('change',()=>{reel.hours.forEach(h=>{h.shown=-1;h.pic&&h.pic.style.removeProperty('--y')});remeasure()});
 setInterval(()=>{if(document.hidden||view!=='door')return;const d=new Date(),m=d.getHours()*60+d.getMinutes()+d.getSeconds()/60+d.getMilliseconds()/6e4;tc.textContent=calm.matches?code(m).slice(0,5):code(m)},calm.matches?5000:40);
