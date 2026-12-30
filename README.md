@@ -61,7 +61,7 @@ Someone who never thinks about film should love this as a travel magazine. A cin
 
 ## 2. The globe
 
-**First load.** A still photograph of the earth at dusk, composed like a magazine cover, with the title across it and the strapline as its subtitle. If the live globe never arrives, this is the finished page, not an error state. The live earth then takes over in the same position, city lights switching on along the edge. The globe names only places in the journal. No spinner, logo animation or "click to explore". The introduction follows, under *It's always getting dark somewhere.* *(Live dusk and a plain fallback picture exist.)*
+**First load.** A still photograph of the earth at dusk, composed like a magazine cover, with the title across it and the strapline as its subtitle. If the live globe never arrives, this is the finished page, not an error state. The live earth then takes over in the same position, city lights switching on along the edge. The globe names only places in the journal. No spinner, logo animation or "click to explore". The introduction follows, under *Somewhere the night never quite gets dark.* *(Live dusk and a plain fallback picture exist.)*
 
 **Interaction**
 
@@ -84,7 +84,7 @@ Someone who never thinks about film should love this as a travel magazine. A cin
 
 **Elsewhere.** Some places are close in ways a map can't show. A card may offer one link to a distant relative, with a sentence saying why: Macau → Lisbon by tile and custard, Kyoto → Copenhagen by wood and restraint, Hong Kong → Bangkok by Wong Kar Wai. The tie can be architecture, migration, food, literature, design, café culture or film. Following it draws one faint arc and turns the globe. A stand-in is simply one kind of Elsewhere. One arc at a time, never a network.
 
-**Light and atmosphere.** Real sun position, a warm terminator, thin blue air and a little grain *(all exist)*. No borders, almost no stars, no lens flare or neon. Labels are HTML type, never drawn into the globe *(exists)*. The earth zooms: pinch, or scroll up over it. Nearby places gather into a numbered mark and part as you come closer. Cities without a story sit in `<ol id="saved">`: a dot and a name, never a link. Major cities only; suburbs belong to their city.
+**Light and atmosphere.** Real sun position, a warm terminator, thin blue air and a little grain *(all exist)*. No borders, almost no stars, no lens flare or neon. Labels are HTML type, never drawn into the globe *(exists)*. The earth zooms: pinch, or scroll up over it. Nearby places gather into a numbered mark and part as you come closer. Cities without a story sit in `<ol id="saved">`: a dot and a name, never a link. Major cities only; suburbs belong to their city. A region that keeps one circle between its places has its own name and drawing beside it: the Riviera with Emilia-Romagna, Rhine-Main, Cologne with Düsseldorf, Shikoku and Sonoma County *(exists)*.
 
 **Two lights.** **Live** is the real sun, and the default, because the opening line depends on it. **Composed** is lit by the editor for each issue, like a cover. A small toggle switches between them; inside a journey, the light follows the story's hour.
 
