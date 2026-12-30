@@ -61,7 +61,7 @@ Someone who never thinks about film should love this as a travel magazine. A cin
 
 ## 2. The globe
 
-**First load.** A still photograph of the earth at dusk, composed like a magazine cover, with the title across it and the strapline as its subtitle. If the live globe never arrives, this is the finished page, not an error state. The live earth then takes over in the same position, city lights switching on along the edge. The globe names only places in the journal. No spinner, logo animation or "click to explore". The introduction follows, under *It's always getting dark somewhere.* *(Live dusk and a plain fallback picture exist.)*
+**First load.** A still photograph of the earth at dusk, composed like a magazine cover, with the title across it and the strapline as its subtitle. If the live globe never arrives, this is the finished page, not an error state. The live earth then takes over in the same position, city lights switching on along the edge. The globe names only places in the journal. No spinner, logo animation or "click to explore". The introduction follows, under *Somewhere the night never quite gets dark.* *(Live dusk and a plain fallback picture exist.)*
 
 **Interaction**
 
