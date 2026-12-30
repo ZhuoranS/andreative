@@ -293,7 +293,7 @@ function chart(){
     for(let k=0;k<o.length;k++)for(let i=1;i<o.length;i++)if(o[i-1].y-o[i].y>10)[o[i-1],o[i]]=[o[i],o[i-1]];return F.order=o};
   let fanned=false,searched=false;const may=n=>{if(n.named||n===lead||!n.gone)return true;if(now-n.gone<900){moving=true;return false}return quiet||Math.abs(Math.log(cam.R/n.goneR))>.15}, // a name that had to go comes back when the earth is at rest, or a good deal nearer or farther; not while it is being turned
     hold1=n=>{if(n.named||n===lead||quiet)return true;if(fly&&Math.abs(Math.log(zT/z))>.02)return false;if(!(now-n.seen<200))n.want=now;n.seen=now;return now-n.want>400}, // on the way somewhere, a name shows only where it can stay a moment
-    afresh=(when,R)=>quiet||!when||when<=rested||now-when>900&&Math.abs(Math.log(cam.R/R))>.15,hop=n=>!n.named||afresh(n.hopped,n.hopR),hopped=n=>{n.hopped=now;n.hopR=cam.R}, // nor does it move from side to side: once in one turn of the earth, and after that it bows out
+    afresh=(when,R)=>quiet||!when||now-when>900&&(when<=rested||Math.abs(Math.log(cam.R/R))>.15),hop=n=>!n.named||afresh(n.hopped,n.hopR),hopped=n=>{n.hopped=now;n.hopR=cam.R}, // nor does it move from side to side: once in one turn of the earth, and after that it bows out
     call=(n,yes)=>{if(n.named!==yes){if(yes)n.gone=0;else{n.gone=now;n.goneR=cam.R}hopped(n);n.named=yes;n.el.classList.toggle('named',yes)}};
   const setFans=()=>{for(const F of lead&&lead.fan?[lead.fan,...fans.filter(F=>F!==lead.fan)]:fans){
     const f=F.filter(n=>n.s>.6);for(const n of F)n.set=null;if(!f.some(n=>n.o>.9)){ // the whole cluster has its places, on the screen or not, so that nobody moves up when a neighbour leaves it
@@ -342,7 +342,7 @@ function chart(){
     const ox=n.fx,oy=n.fy;n.fx=n.fy=0;const slack=n.out?10:n.named?0:8,close=n===lead||cam.R>(n.kind==='saved'?620:460)*(n.named?.96:1)&&n.s>.6&&n.o>(n.named?.9:.94);let art=n===lead?artOf(n.name,BIG):null,big=BIG;
     let l=n.side||0,yes=false,slid=0,wait=false;
     if(n===lead){const t=[[l,n.slid||0],[0,0],[1,0],[2,0],[3,0],[3,1],[3,-1],[2,1],[2,-1]].flatMap(([q,d])=>[BIG,1].map(k=>[bumps(n,box(n,q,artOf(n.name,k),d),0)+(k===1?.5:0)+(d?.1:0),q,d,k])).sort((a,b)=>a[0]-b[0])[0];l=t[1];slid=t[2];big=t[3];art=artOf(n.name,big);yes=true}
-    else if(close&&may(n))for(const q of n.out&&cam.R>ALL*.8&&!(quiet&&fans.every(F=>!F.shift||F.still===at))?[]:hop(n)?[l,0,1,2]:n.out?[]:[l])if(!bumps(n,box(n,q),q===l||quiet?slack:Math.max(6,slack))){if(!hold1(n)){wait=true;break}if(q!==l||n.out)hopped(n);l=q;yes=true;break}
+    else if(close&&may(n))for(const q of n.out&&cam.R>ALL*.8&&!(quiet&&fans.every(F=>!F.shift||F.still===at))?[]:hop(n)?[l,0,1,2]:n.out?[]:[l])if(!bumps(n,box(n,q),q===l||quiet?slack:Math.max(6,slack))){if(!hold1(n)){wait=true;taken.push(box(n,q));break}if(q!==l||n.out)hopped(n);l=q;yes=true;break}
     if(n!==lead&&!yes&&!wait&&close&&may(n)&&cam.R>ALL*(n.out?.8:1)){n.fx=ox;n.fy=oy;crowded.push(n);continue}putBack(n);
     if(yes){n.side=l;e.classList.toggle('l',l===1);e.classList.toggle('d',l===2);e.classList.toggle('u',l===3);taken.push(n.took=box(n,l,art,slid));if(slid!==(n.slid||0)||slid){n.slid=slid;s.style.setProperty('--x',(n.took.dx||0)+'px')}}
     call(n,yes);
