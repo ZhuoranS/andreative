@@ -278,7 +278,7 @@ function chart(){
   /* Names, in the order of the lists; one that has no room waits for it. The place in hand goes first, with its sketch. After the names, and only where nothing
      has to move for it, the others are given theirs. */
   const lead=[held,chosen].find(n=>n&&n.o>.9&&n.s>.6),calmNow=!drag.on&&!pinch&&Math.abs(zT/z-1)<.01;root.classList.toggle('held',!calmNow);
-  const at=[cam.R,...cam.F,W,H].join();if(at!==lastAt){lastAt=at;atRest=now}const quiet=calmNow&&now-atRest>250;if(quiet)rested=now;else moving=true;
+  const at=[cam.R,...cam.F,W,H].join();if(at!==lastAt){lastAt=at;atRest=now}const quiet=calmNow&&now-atRest>250&&now-wheelAt>600;if(quiet)rested=now;else moving=true;
   const box=(n,l,art,dx=0)=>{const w=wide1(n)+(art?art.p:0),tall=n.kind==='saved'?9:12,down=n.sub?30:tall===9?9:11,mid=n.sub?10.5:(down-tall)/2,h=art?art.h/2+1:0,up=Math.max(tall,h-mid),low=Math.max(down,mid+h),X=n.x+n.fx,Y=n.y+n.fy,y=l===2?Y+13+up:l===3?Y-13-low:Y;
     return l>1?{dx:dx*(w/2-20),a:n.x+dx*(w/2-20)-w/2-3,b:n.x+dx*(w/2-20)+w/2+3,t:y-up,u:y+low+1,m:n}:{a:l?X-w-14:X+10,b:l?X-10:X+w+14,t:y-up,u:y+low,m:n}};
   const bumps=(n,b,s)=>taken.filter(o=>{const q=o.n?s*.3:s;return o.n!==n&&o.m!==n&&o.a<b.b+q&&b.a<o.b+q&&o.t<b.u+q*.4&&b.t<o.u+q*.4}).reduce((k,o)=>k+(o.n&&o.n.kids.length?4:1),0)+(b.a>4+s*2&&b.b<W-4-s*2?0:9)+(home&&zT>1.02&&b.t<62+s?9:0);
