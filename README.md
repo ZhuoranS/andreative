@@ -6,13 +6,20 @@
 
 Every push to `main` deploys through Cloudflare Pages.
 
-Each site is one self-contained `index.html`: no build step, no dependencies, with type, images and shaders embedded.
+There is no build step and there are no dependencies.
+
+- `andreative/` and `andrewsu/` are each one self-contained `index.html`, with type, images and shaders embedded. `andreative/about/` is andreative.com/about/.
+- `travel/index.html` is the front of Almost Familiar: the globe, the index, and a short list of stories. Each story is a page in a folder beside it, such as `travel/thirteen-hours/`, and the notes at the top of each file say how to add one. Old `/travel/#alila` addresses are sent on to the story by a few lines in the head of the front page.
+- `travel/assets/` holds what those pages and About share: one stylesheet, one script, the type, the pictures and the maps of the earth. Pictures are named by width (`harbour-800.webp`) and listed in `srcset`. Browsers keep these files for a year, so **never change one under the same name**: copy `journal-2.css` to `journal-3.css`, edit that, and point the pages at it. The old number can go once no open page needs it. The same goes for the script and the pictures.
+- Beside each `index.html` sit the few files with an address of their own: `og.jpg` (the 1200 × 630 share card), `apple-touch-icon.png` and, at each root, `favicon.ico`, `robots.txt`, `sitemap.xml` and `404.html`.
+
+A new page needs two lines: its address in `PAGES` in `functions/[[path]].js`, and a `<loc>` with a `<lastmod>` in `andreative/sitemap.xml`. Change the `<lastmod>`, and `dateModified` in the page, when its content changes. The Cloudflare builds publish only the front `index.html` files, so the Function serves the rest and answers unknown addresses with the 404 page.
 
 ---
 
 # Almost Familiar: where it goes next
 
-> **Status: proposal.** Nothing below is built unless it says *exists*. To add a journey to today's site, follow the `ADDING A TRIP` comment in `travel/index.html`.
+> **Status: proposal.** Nothing below is built unless it says *exists*. To add a journey to today's site, follow the `STORIES` comment in `travel/index.html`.
 
 **What exists.** A live WebGL earth framed at dusk, and one journey, *Thirteen Hours*: eleven hotels around the Pearl River Delta, in the order the light goes. Below the opening there is a short introduction and an index of previews. The globe also carries routes and places from one list (`PLACES AND ROUTES` in the same file): an upcoming Qatar Airways review, SFO–DOH–HKG, and the four places in the `andrewsu/` bio. The writing already leads with place. The interface is more openly filmic than it should be: reels, scene numbers, sprocket holes, a 25 fps timecode.
 
@@ -54,7 +61,7 @@ Someone who never thinks about film should love this as a travel magazine. A cin
 
 ## 2. The globe
 
-**First load.** A still photograph of the earth at dusk, composed like a magazine cover, with the title across it and the strapline as its subtitle. If the live globe never arrives, this is the finished page, not an error state. The live earth then takes over in the same position, city lights switching on along the edge. As you scroll, a second line is computed live: *Right now, the sun is setting in Lisbon.* No spinner, logo animation or "click to explore". The introduction follows, under *It's always getting dark somewhere.* *(Lines, live dusk and a plain fallback picture exist.)*
+**First load.** A still photograph of the earth at dusk, composed like a magazine cover, with the title across it and the strapline as its subtitle. If the live globe never arrives, this is the finished page, not an error state. The live earth then takes over in the same position, city lights switching on along the edge. The globe names only places in the journal. No spinner, logo animation or "click to explore". The introduction follows, under *It's always getting dark somewhere.* *(Live dusk and a plain fallback picture exist.)*
 
 **Interaction**
 
@@ -77,7 +84,7 @@ Someone who never thinks about film should love this as a travel magazine. A cin
 
 **Elsewhere.** Some places are close in ways a map can't show. A card may offer one link to a distant relative, with a sentence saying why: Macau → Lisbon by tile and custard, Kyoto → Copenhagen by wood and restraint, Hong Kong → Bangkok by Wong Kar Wai. The tie can be architecture, migration, food, literature, design, café culture or film. Following it draws one faint arc and turns the globe. A stand-in is simply one kind of Elsewhere. One arc at a time, never a network.
 
-**Light and atmosphere.** Real sun position, a warm terminator, thin blue air, slow cloud and a little grain *(all exist)*. No borders, almost no stars, no lens flare or neon. Labels are HTML type, never drawn into the globe *(exists)*.
+**Light and atmosphere.** Real sun position, a warm terminator, thin blue air and a little grain *(all exist)*. No borders, almost no stars, no lens flare or neon. Labels are HTML type, never drawn into the globe *(exists)*. The earth zooms: pinch, or scroll up over it. Nearby places gather into a numbered mark and part as you come closer. Cities without a story sit in `<ol id="saved">`: a dot and a name, never a link. Major cities only; suburbs belong to their city.
 
 **Two lights.** **Live** is the real sun, and the default, because the opening line depends on it. **Composed** is lit by the editor for each issue, like a cover. A small toggle switches between them; inside a journey, the light follows the story's hour.
 
@@ -239,7 +246,7 @@ Use a flat **MapLibre** map with a custom dark style for street-level directions
 
 | Phase | Work | Done when |
 |---|---|---|
-| **0. Prove the balance** | In today's single file: add *Happiness Street* as the second journey, retire the sprockets (the scene numbers and film labels are already gone) | Readers who don't care about film finish it and want to go; a cinephile spots the undertone unprompted |
+| **0. Prove the balance** | In today's single file: add *Happiness Street* as the second journey (the sprockets, scene numbers and film labels are already gone) | Readers who don't care about film finish it and want to go; a cinephile spots the undertone unprompted |
 | **1. Foundation** | Move to Astro, define the schema, split assets, build Places and the essay layout | *Thirteen Hours* is ported with its old links working |
 | **2. Issue One** | Six launch pieces, 12–18 places, cover still, live invitation line, two-beat pins, new bar | Every picture cleared, every fact sourced, speed budget met |
 | **3. Rhythm** | Remaining pieces, newsletter, *How long do you have?*, Elsewhere, composed light | Issue Two ships on time |
