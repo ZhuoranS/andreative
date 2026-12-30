@@ -320,12 +320,13 @@ function chart(){
         n.fx=fx;n.fy=y-n.y;const b=box(n,0,la);return {n,l:0,k:BIG,fx,fy:n.fy,ex:0,ey:n.fy+(i?h+1:-h-1),box:b,bad:taken.filter(o=>o.n!==n&&o.a<b.b&&b.a<o.b&&o.t<b.u&&b.t<o.u).length+(b.t<(home?62:4)||b.u>H-4?3:0)}});
       const k=F.head||0;F.head=spots[1-k].bad<spots[k].bad?1-k:k;best.set.unshift(spots[F.head])}
     return best};
-    const clear=q=>!(q.n.o>.9)||q.n===lead||q.box.a>=4&&q.box.b<=W-4&&!(home&&zT>1.02&&q.box.t<62)&&!taken.some(o=>o.n!==q.n&&o.a<q.box.b&&q.box.a<o.b&&o.t<q.box.u&&q.box.t<o.u)&&!through(q.n,q.ex??q.fx+(q.l?-9:9),q.ey??q.fy);
+    const free=q=>!(q.n.o>.9)||q.box.a>=4&&q.box.b<=W-4&&!(home&&zT>1.02&&q.box.t<62)&&!taken.some(o=>o.n!==q.n&&o.a<q.box.b&&q.box.a<o.b&&o.t<q.box.u&&q.box.t<o.u)&&!through(q.n,q.ex??q.fx+(q.l?-9:9),q.ey??q.fy);
+    const clear=q=>q.n===lead||free(q); // the place in hand is always named, but the rest makes room for it
     /* An arrangement is kept for as long as it fits, however the earth is turned. It is thought out again when a name in it is in the way of something, or when
        what is in it changes; and once more when all is still, in case there is now a plainly better one. */
-    let best=F.sign===sign&&F.shift&&f.every(n=>n.seat!=null)?arrange(false):null;const fits=best&&best.set.every(clear),rest=quiet&&F.still!==at&&now-F.at>1200;
-    if(!best||!fits&&(quiet?F.still!==at:afresh(F.at,F.atR))||rest&&!searched){const b=arrange(true,best&&!quiet),kept=best?best.set.filter(clear).length:0;searched=true;F.at=now;F.atR=cam.R;if(quiet)F.still=at;
-      if(!best||!fits&&b.set.filter(clear).length>kept||fits&&!b.hit&&(b.plain<best.plain||b.plain===best.plain&&b.cost<best.cost-25)){F.plain=b.plain;F.shift=b.shift;f.forEach((n,i)=>n.seat=b.m>>i&1);F.sign=sign;}best=arrange(false)}
+    let best=F.sign===sign&&F.shift&&f.every(n=>n.seat!=null)?arrange(false):null;const fits=best&&best.set.every(free),rest=quiet&&F.still!==at&&now-F.at>1200;
+    if(!best||!fits&&(quiet?F.still!==at:afresh(F.at,F.atR))||rest&&!searched){const b=arrange(true,best&&!quiet),kept=best?best.set.filter(free).length:0;searched=true;F.at=now;F.atR=cam.R;if(quiet)F.still=at;
+      if(!best||!fits&&b.set.filter(free).length>kept||fits&&!b.hit&&(b.plain<best.plain||b.plain===best.plain&&b.cost<best.cost-25)){F.plain=b.plain;F.shift=b.shift;f.forEach((n,i)=>n.seat=b.m>>i&1);F.sign=sign;}best=arrange(false)}
     if(F.still!==at)moving=true;
     const ok=best.set.filter(q=>q.n.o>.9&&clear(q)&&may(q.n)&&hold1(q.n));
     for(const q of best.set)q.n.fx=q.n.fy=0;for(const q of ok){q.n.set=q;setOut(q.n,q.l,q.fx,q.fy,q.ex,q.ey);taken.push(q.box)}for(const q of ok)taken.push(...along(q.n))}};
