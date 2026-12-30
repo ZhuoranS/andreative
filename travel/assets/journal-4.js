@@ -269,32 +269,36 @@ function chart(){
     return l>1?{dx:dx*(w/2-20),a:n.x+dx*(w/2-20)-w/2-3,b:n.x+dx*(w/2-20)+w/2+3,t:y-up,u:y+low+1,m:n}:{a:l?X-w-14:X+10,b:l?X-10:X+w+14,t:y-up,u:y+low,m:n}};
   const bumps=(n,b,s)=>taken.filter(o=>{const q=o.n?s*.3:s;return o.n!==n&&o.m!==n&&o.a<b.b+q&&b.a<o.b+q&&o.t<b.u+q*.4&&b.t<o.u+q*.4}).reduce((k,o)=>k+(o.n&&o.n.kids.length?4:1),0)+(b.a>4&&b.b<W-4?0:9)+(home&&zT>1.02&&b.t<62?9:0);
   const turn=fans.filter(F=>F.stale).sort((a,b)=>a.at-b.at)[0],n0=f=>f[0].x*1e4+f[0].y;
-  const setOut=(n,l,x,y)=>{n.fx=x;n.fy=y;n.out=l+1;const to=l+x.toFixed(1)+','+y.toFixed(1);if(n.to===to)return;n.to=to;const X=x+(l?-9:9),st=n.el.style;st.setProperty('--fx',x.toFixed(1)+'px');st.setProperty('--fy',y.toFixed(1)+'px');n.line.style.width=Math.hypot(X,y).toFixed(1)+'px';n.line.style.transform=`rotate(${Math.atan2(y,X).toFixed(4)}rad)`;n.el.classList.add('out')},
+  const setOut=(n,l,x,y,ex=x+(l?-9:9),ey=y)=>{n.ex=ex;n.ey=ey;n.fx=x;n.fy=y;n.out=l+1;const to=[l,x.toFixed(1),y.toFixed(1),ex.toFixed(1),ey.toFixed(1)].join();if(n.to===to)return;n.to=to;const st=n.el.style;st.setProperty('--fx',x.toFixed(1)+'px');st.setProperty('--fy',y.toFixed(1)+'px');n.line.style.width=Math.hypot(ex,ey).toFixed(1)+'px';n.line.style.transform=`rotate(${Math.atan2(ey,ex).toFixed(4)}rad)`;n.el.classList.add('out')},
     putBack=n=>{if(n.out){n.fx=n.fy=n.out=0;n.to='';n.el.classList.remove('out')}},
-    along=n=>{const X=n.fx+(n.out===2?-9:9);return [.12,.25,.37,.5,.62,.75,.87,.97].map(t=>({a:n.x+X*t-3,b:n.x+X*t+3,t:n.y+n.fy*t-2,u:n.y+n.fy*t+2,m:n}))};
+    along=n=>{const X=n.ex;return [.12,.25,.37,.5,.62,.75,.87,.97].map(t=>({a:n.x+X*t-3,b:n.x+X*t+3,t:n.y+n.ey*t-2,u:n.y+n.ey*t+2,m:n}))};
   /* A fan: the places are shared out to left and right of the cluster, each side in order down the map so that no two lines cross, and moved up or down only as
      far as they must. Every way of sharing is tried, and the one with the fewest things in its way and the shortest lines is kept. */
-  let fanned=false;const setFans=()=>{for(const F of fans){
+  let fanned=false;const setFans=()=>{for(const F of lead&&lead.fan?[lead.fan,...fans.filter(F=>F!==lead.fan)]:fans){
     const f=F.filter(n=>n.o>.9&&n.s>.6);for(const n of F)n.set=null;if(!f.length){F.stale=false;continue}const sign=f.map(n=>n.name).join()+(lead?lead.name+lead.side+lead.slid:'')+!!SK;if(F.sign!==sign){F.sign=sign;F.was=-1;F.at=0}
     const place=cam.R+n0(f)+W+H;F.stale=F.r!==place;const search=!F.at||F.stale&&F===turn&&now-F.at>200;if(search){F.at=now;F.r=place;F.stale=false}else if(F.stale)moving=true; // the full search is dear: five times a second at most, one cluster to a frame, and once more when all is still
-    const L=Math.min(...f.map(n=>n.x)),R=Math.max(...f.map(n=>n.x)),mid=f.reduce((a,n)=>a+n.y,0)/f.length,order=[...f].sort((a,b)=>a.y-b.y||a.x-b.x),full=(1<<f.length)-1;let best=null;
+    const L=Math.min(...f.map(n=>n.x)),R=Math.max(...f.map(n=>n.x)),mid=f.reduce((a,n)=>a+n.y,0)/f.length,la=lead&&f.includes(lead)&&artOf(lead.name,BIG),lw=la?wide1(lead)+la.p:0,mast=lw&&L-30-lw<4&&R+30+lw>W-4&&lw<W-24,order=[...f].filter(n=>!mast||n!==lead).sort((a,b)=>a.y-b.y||a.x-b.x),full=(1<<f.length)-1;let best=null;
     const about=taken.filter(o=>o.b>L-300&&o.a<R+300&&o.u>mid-190&&o.t<mid+190),dots=out.filter(n=>Math.abs(n.x-L)<220&&Math.abs(n.y-mid)<190);
-    const column=(m,l,plain)=>{let top=null;const c=order.filter(n=>m>>f.indexOf(n)&1);if(!c.length)return {cost:0,set:[]}; // one side: these places, in this order, as near level with themselves as they can be
-      const it=c.map(n=>{const k=n===lead?wide||f.length<3?BIG:1:plain?0:1,art=k?artOf(n.name,k):null;return {n,l,k,art,h:art?Math.max(11,art.h/2+3):12,y:n.y}});
+    const column=(m,l,plain)=>{let top=null;const c=order.filter(n=>m>>f.indexOf(n)&1);if(!c.length)return {cost:0,hit:0,set:[]}; // one side: these places, in this order, as near level with themselves as they can be
+      const it=c.map(n=>{const k=n===lead?plain===2?1:BIG:plain?0:1,art=k?artOf(n.name,k):null;return {n,l,k,art,h:art?Math.max(11,art.h/2+3):12,y:n.y}});
       for(let r=0;r<40;r++){let ok=true;for(let i=1;i<it.length;i++){const g=it[i-1].h+it[i].h-(it[i].y-it[i-1].y);if(g>.05){it[i].y+=g/2;it[i-1].y-=g/2;ok=false}}if(ok)break}
-      for(const s of [0,12,-12,24,-24,38,-38]){let cost=0;const set=it.map(q=>({...q,x:l?L-16:R+16,y:q.y+s}));
+      for(const s of [0,12,-12,24,-24,38,-38]){let cost=0,hit=0;const set=it.map(q=>({...q,x:l?L-16:R+16,y:q.y+s}));
         for(const q of set){const n=q.n;q.fx=n.fx=q.x-n.x;q.fy=n.fy=q.y-n.y;q.box=box(n,l,q.art);const b=q.box,X=q.fx+(l?-9:9),dd=X*X+q.fy*q.fy;
-          cost+=Math.abs(q.fy)*.6+Math.abs(q.fx)*.35+(b.a<4||b.b>W-4?200:0)+(b.t<(home?62:4)||b.u>H-4?120:0);for(const o of about)if(o.a<b.b&&b.a<o.b&&o.t<b.u&&b.t<o.u)cost+=60;
+          if(b.a<4||b.b>W-4){hit++;cost+=140}if(b.t<(home?62:4)||b.u>H-4){hit++;cost+=60}cost+=Math.abs(q.fy)*.6+Math.abs(q.fx)*.35;for(const o of about)if(o.a<b.b&&b.a<o.b&&o.t<b.u&&b.t<o.u){hit++;cost+=60}
           for(const o of dots)if(o!==n){const t=clamp(((o.x-n.x)*X+(o.y-n.y)*q.fy)/dd);if(t>.02&&Math.hypot(n.x+X*t-o.x,n.y+q.fy*t-o.y)<2.5)cost+=14}}
-        if(!top||cost<top.cost)top={cost,set}}
+        if(!top||cost<top.cost)top={cost,hit,set}}
       return top};
     
-    for(const plain of search?wide?[0,1]:[1]:[F.plain]){for(let m=search?0:F.was;m<=(search?full:F.was);m++){const l=column(m,1,plain),r=column(full^m,0,plain),set=[...l.set,...r.set];let cost=l.cost+r.cost+plain*50+(F.was===m?0:6);
+    for(const plain of search?wide?[0,1,2]:[1,2]:[F.plain]){for(let m=search?0:F.was;m<=(search?full:F.was);m++){const l=column(m,1,plain),r=column(full^m,0,plain),set=[...l.set,...r.set];let cost=l.cost+r.cost+plain*50+(F.was===m?0:6);
         for(const a of l.set)for(const b of r.set)if(b.n.x<a.n.x-.5)cost+=25+2*(a.n.x-b.n.x); // west to the left
-        if(!best||cost<best.cost)best={cost,m,set,plain}}
-      if(best.cost<60+20*f.length)break}
-    F.was=best.m;F.plain=best.plain;const clear=q=>q.n===lead||q.box.a>=4&&q.box.b<=W-4&&!(home&&zT>1.02&&q.box.t<62)&&!taken.some(o=>o.n!==q.n&&o.a<q.box.b&&q.box.a<o.b&&o.t<q.box.u&&q.box.t<o.u),ok=best.set.filter(clear);
-    for(const q of best.set)q.n.fx=q.n.fy=0;for(const q of ok){q.n.set=q;setOut(q.n,q.l,q.fx,q.fy);taken.push(q.box)}for(const q of ok)taken.push(...along(q.n))}};
+        if(!best||cost<best.cost)best={cost,m,set,plain,hit:l.hit+r.hit}}
+      if(!best.hit)break}
+    F.was=best.m;F.plain=best.plain;
+    if(mast){const n=lead,h=la.h/2+1,a=clamp(n.x-lw/2,12,W-12-lw),fx=a-10-n.x,B=best.set.map(q=>q.box),spots=[Math.max(n.y+9,...B.map(b=>b.u))+h+7,Math.min(n.y-9,...B.map(b=>b.t))-h-7].map((y,i)=>{ // a long name on a narrow screen: across the foot of the cluster, or its head
+        n.fx=fx;n.fy=y-n.y;const b=box(n,0,la);return {n,l:0,k:BIG,fx,fy:n.fy,ex:0,ey:n.fy+(i?h+1:-h-1),box:b,bad:taken.filter(o=>o.n!==n&&o.a<b.b&&b.a<o.b&&o.t<b.u&&b.t<o.u).length+(b.t<(home?62:4)||b.u>H-4?3:0)}});
+      best.set.unshift(spots[1].bad<spots[0].bad?spots[1]:spots[0])}
+    const clear=q=>q.n===lead||q.box.a>=4&&q.box.b<=W-4&&!(home&&zT>1.02&&q.box.t<62)&&!taken.some(o=>o.n!==q.n&&o.a<q.box.b&&q.box.a<o.b&&o.t<q.box.u&&q.box.t<o.u),ok=best.set.filter(clear);
+    for(const q of best.set)q.n.fx=q.n.fy=0;for(const q of ok){q.n.set=q;setOut(q.n,q.l,q.fx,q.fy,q.ex,q.ey);taken.push(q.box)}for(const q of ok)taken.push(...along(q.n))}};
   const crowded=[];
   for(const n of lead?[lead,...leaves.filter(n=>n!==lead)]:leaves){
     if(!fanned&&(n!==lead||n.fan)){fanned=true;setFans()} // the place in hand, then the clusters, then everyone else
@@ -311,15 +315,15 @@ function chart(){
     if(n===lead)sketch(s,n.name,big);else if(!yes)sketch(s,n.name,0);
   }
   // whoever is still without a place, very close up, is set out to the nearest clear one
-  for(const n of crowded){const e=n.el,s=e.firstElementChild,was=n.out,wx=n.fx,wy=n.fy;let best=null;
+  for(const n of crowded){const e=n.el,s=e.firstElementChild,was=n.out,wx=n.fx,wy=n.fy,we=n.ex,wf=n.ey;let best=null;
     const free=b=>!bumps(n,b,1)&&!along(n).some(p=>taken.some(o=>o.n!==n&&o.a<p.b&&p.a<o.b&&o.t<p.u&&p.t<o.u));
     const sig=cam.R+n.x*1e4+n.y,recent=now-(n.at||0)<200;if(recent&&n.sig!==sig)moving=true;
     if(was&&recent){for(const big of wide&&s.k?[1,0]:[0]){const b=box(n,was-1,big?artOf(n.name,1):null);if(free(b)){best={cost:0,l:was-1,fx:wx,y:wy,b,big};break}}}
     if(!best&&(was||!recent)){n.at=now;n.sig=sig;
     for(const big of wide?[1,0]:[0]){for(const l of [0,1])for(const x of [8,22,38,56])for(const y of [0,14,20,27,35,44,54,-14,-20,-27,-35,-44,-54]){
-        const fx=l?-x:x,cost=Math.hypot(x,y)-(was===l+1&&Math.abs(wx-fx)<1&&Math.abs(wy-y)<1?8:0);if(best&&cost>=best.cost)continue;n.fx=fx;n.fy=y;n.out=l+1;const b=box(n,l,big?artOf(n.name,1):null);
+        const fx=l?-x:x,cost=Math.hypot(x,y)-(was===l+1&&Math.abs(wx-fx)<1&&Math.abs(wy-y)<1?8:0);if(best&&cost>=best.cost)continue;n.fx=fx;n.fy=y;n.out=l+1;n.ex=fx+(l?-9:9);n.ey=y;const b=box(n,l,big?artOf(n.name,1):null);
         if(free(b))best={cost,l,fx,y,b,big}}if(best)break}}
-    n.out=was;n.fx=wx;n.fy=wy;const yes=!!best;if(yes){n.side=best.l;setOut(n,best.l,best.fx,best.y);e.classList.toggle('l',best.l===1);e.classList.toggle('d',false);e.classList.toggle('u',false);taken.push(n.took=best.b,...along(n))}else putBack(n);
+    n.out=was;n.fx=wx;n.fy=wy;n.ex=we;n.ey=wf;const yes=!!best;if(yes){n.side=best.l;setOut(n,best.l,best.fx,best.y);e.classList.toggle('l',best.l===1);e.classList.toggle('d',false);e.classList.toggle('u',false);taken.push(n.took=best.b,...along(n))}else putBack(n);
     if(n.named!==yes){n.named=yes;e.classList.toggle('named',yes)}if(!yes)sketch(s,n.name,0)}
   const rank=n=>n===over?0:n.kind==='published'?1:n.kind==='upcoming'?2:n.kind==='lived'?3:4;
   for(const n of leaves.filter(n=>n.o&&n.named&&n!==lead&&!n.fan).sort((a,b)=>rank(a)-rank(b))){
