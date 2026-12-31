@@ -20,7 +20,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%23000'/%3E%3Cpath d='M8 1.5a6.5 6.5 0 0 0 0 13z' fill='%23f0e6d2'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="/travel/apple-touch-icon.png">
 <link rel="preload" href="/travel/assets/display-2.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/travel/assets/text-3.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/travel/assets/hand-3.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/travel/assets/journal-13.css">
+<link rel="stylesheet" href="/travel/assets/journal-14.css">
 <link rel="alternate" type="application/rss+xml" title="Almost Familiar" href="https://andreative.com/travel/feed.xml">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Blog","@id":"https://andreative.com/travel/#blog","name":"Almost Familiar","url":"https://andreative.com/travel/","inLanguage":"en","publisher":{"@type":"Organization","@id":"https://andreative.com/#org","name":"Andreative","url":"https://andreative.com/"},"description":"A travel journal of places you feel you have been before.","image":"https://andreative.com/travel/og-3.jpg","author":{"@type":"Person","@id":"https://andrewsu.andreative.com/#person","name":"Andrew Su","url":"https://andrewsu.andreative.com/"},"isPartOf":{"@id":"https://andreative.com/#website"},"blogPost":[{"@type":"BlogPosting","@id":"https://andreative.com/travel/thirteen-hours/#article","url":"https://andreative.com/travel/thirteen-hours/","headline":"Thirteen Hours: one night around the Pearl River Delta","description":"Eleven hotels in Hong Kong, Macau, Shenzhen, Guangzhou and on Dong'ao Island, in the order the light goes.","datePublished":"2026-12-29","dateModified":"2026-12-30","author":{"@id":"https://andrewsu.andreative.com/#person"}}]}</script>
 <script>document.documentElement.className='js';(function(){ // stories used to live on this page, after a #. Their old addresses go to the new ones
@@ -96,7 +96,8 @@
   Major cities only, and no post behind them: they get a quiet light, no link, and a name once you are close. When a journal entry covers the same place, the entry's own pin stands in for it, and the cities inside a story come out of its pin when you are nearly on top of them, each opening the story at its first stop there.
   Suburbs, villages and airports belong to the city they are near, so they aren't listed.
   Where names compete for room, the higher one in the list wins.
-  Places with the same data-one are gathered under one circle, however far in you are, until there is room for all of them. What it says is the name shown beside the circle, and its drawing goes by the same name in sketches-9.js: the Côte d’Azur, Emilia-Romagna, around Paris, the Basque Coast, Andalusia, Rhine-Main, Cologne with Düsseldorf, Tokyo with Yokohama, Shikoku, and Sonoma with Santa Rosa.
+  Where the middle of one such region is all but on top of the next, data-seat says which of its places the circle stands on.
+  Places with the same data-one are gathered under one circle, however far in you are, until there is room for all of them. What it says is the name shown beside the circle, and its drawing goes by the same name in sketches-10.js: the Côte d’Azur, Emilia-Romagna, around Paris, the Basque Coast, Andalusia, Rhine-Main, Cologne with Düsseldorf, Tokyo with Yokohama, Kansai, Setouchi (Okayama, Kurashiki and the islands off them), Shikoku, and Sonoma with Santa Rosa.
 -->
 <ol id="saved" hidden>
 <li data-at="48.857,2.352" data-one="Around Paris">Paris</li>
@@ -132,11 +133,20 @@
 <li data-at="59.437,24.754">Tallinn</li>
 <li data-at="35.677,139.650" data-one="Tokyo &amp; Yokohama">Tokyo</li>
 <li data-at="35.444,139.638" data-one="Tokyo &amp; Yokohama">Yokohama</li>
-<li data-at="35.012,135.768">Kyoto</li>
+<li data-at="35.012,135.768" data-one="Kansai">Kyoto</li>
+<li data-at="34.694,135.502" data-one="Kansai" data-seat>Osaka</li>
+<li data-at="34.690,135.195" data-one="Kansai">Kobe</li>
+<li data-at="34.839,134.694" data-one="Kansai">Himeji</li>
 <li data-at="35.181,136.906">Nagoya</li>
+<li data-at="36.146,137.252">Takayama</li>
 <li data-at="36.561,136.656">Kanazawa</li>
+<li data-at="34.655,133.919" data-one="Setouchi" data-seat>Okayama</li>
+<li data-at="34.596,133.772" data-one="Setouchi">Kurashiki</li>
+<li data-at="34.460,133.995" data-one="Setouchi">Naoshima</li>
+<li data-at="34.419,134.061" data-one="Setouchi">Ogijima</li>
+<li data-at="34.500,134.280" data-one="Setouchi">Shodoshima</li>
 <li data-at="34.343,134.047" data-one="Shikoku">Takamatsu</li>
-<li data-at="33.839,132.766" data-one="Shikoku">Matsuyama</li>
+<li data-at="33.839,132.766" data-one="Shikoku" data-seat>Matsuyama</li>
 <li data-at="21.307,-157.858">Honolulu</li>
 <li data-at="20.924,-156.694">Kāʻanapali</li>
 <li data-at="20.690,-156.442">Wailea</li>
@@ -233,10 +243,10 @@
 </ol></div>
 
 <!-- atlas: every place, as it is served. Written by tools/atlas.js -->
-<section class="places" id="places" aria-labelledby="placesh"><h2 id="placesh">Atlas</h2><p class="sum">101 places on the globe: 5 published, 2 upcoming, 94 map only.</p><dl>
+<section class="places" id="places" aria-labelledby="placesh"><h2 id="placesh">Atlas</h2><p class="sum">110 places on the globe: 5 published, 2 upcoming, 103 map only.</p><dl>
 <div class="kind-of"><dt>Published<small>5 places</small></dt><dd><p>All in Thirteen Hours.</p><p class="names"><a href="/travel/thirteen-hours/#alila">Dong’ao Island</a>, <a href="/travel/thirteen-hours/#rosewood-hong-kong">Hong Kong</a>, <a href="/travel/thirteen-hours/#rosewood-guangzhou">Guangzhou</a>, <a href="/travel/thirteen-hours/#rua">Macau</a>, <a href="/travel/thirteen-hours/#mgm">Shenzhen</a></p></dd></div>
 <div class="kind-of"><dt>Upcoming<small>2 places</small></dt><dd><p>One review, San Francisco to Doha to Hong Kong. Hong Kong is counted under Published.</p><div class="names"><span>San Francisco</span>,  <span>Doha</span></div></dd></div>
-<div class="kind-of"><dt>Map only<small>94 places</small></dt><dd><h4>Europe, 54</h4><div class="names"><span>Paris</span>,  <span>Versailles</span>,  <span>Chartres</span>,  <span>Rome</span>,  <span>Lisbon</span>,  <span>Madrid</span>,  <span>Barcelona</span>,  <span>Porto</span>,  <span>Coimbra</span>,  <span>Seville</span>,  <span>Granada</span>,  <span>Córdoba</span>,  <span>Málaga</span>,  <span>Cádiz</span>,  <span>Mijas</span>,  <span>Cáceres</span>,  <span>Bordeaux</span>,  <span>San Sebastián</span>,  <span>Biarritz</span>,  <span>Toulouse</span>,  <span>Istanbul</span>,  <span>Athens</span>,  <span>Vienna</span>,  <span>Bratislava</span>,  <span>Prague</span>,  <span>Dresden</span>,  <span>Warsaw</span>,  <span>Kraków</span>,  <span>Stockholm</span>,  <span>Helsinki</span>,  <span>Tallinn</span>,  <span>Berlin</span>,  <span>Amsterdam</span>,  <span>Brussels</span>,  <span>Frankfurt</span>,  <span>Wiesbaden</span>,  <span>Mainz</span>,  <span>Heidelberg</span>,  <span>Cologne</span>,  <span>Düsseldorf</span>,  <span>Zurich</span>,  <span>Milan</span>,  <span>Venice</span>,  <span>Nice</span>,  <span>Saint-Jean-Cap-Ferrat</span>,  <span>Èze</span>,  <span>Menton</span>,  <span>Vence</span>,  <span>Cannes</span>,  <span>Bologna</span>,  <span>Ferrara</span>,  <span>Ravenna</span>,  <span>Rimini</span>,  <span>Naples</span></div><h4>North America and Hawaii, 32</h4><div class="names"><span>Chicago (Evanston)</span>,  <span>New York</span>,  <span>Honolulu</span>,  <span>Kāʻanapali</span>,  <span>Wailea</span>,  <span>Hāna</span>,  <span>Boston</span>,  <span>Toronto</span>,  <span>Los Angeles</span>,  <span>San Diego</span>,  <span>Tampa</span>,  <span>Lake Tahoe</span>,  <span>Las Vegas</span>,  <span>Seattle</span>,  <span>Portland</span>,  <span>Vancouver</span>,  <span>Sacramento</span>,  <span>Miami</span>,  <span>New Orleans</span>,  <span>Atlanta</span>,  <span>Savannah</span>,  <span>Pittsburgh</span>,  <span>Washington, D.C.</span>,  <span>Salt Lake City</span>,  <span>Lexington</span>,  <span>San Luis Obispo</span>,  <span>Santa Rosa</span>,  <span>Sonoma</span>,  <span>Yellowstone</span>,  <span>Zion</span>,  <span>Monument Valley</span>,  <span>Mount Rushmore</span></div><h4>Asia, 8</h4><div class="names"><span>Beijing</span>,  <span>Tokyo</span>,  <span>Yokohama</span>,  <span>Kyoto</span>,  <span>Nagoya</span>,  <span>Kanazawa</span>,  <span>Takamatsu</span>,  <span>Matsuyama</span></div></dd></div>
+<div class="kind-of"><dt>Map only<small>103 places</small></dt><dd><h4>Europe, 54</h4><div class="names"><span>Paris</span>,  <span>Versailles</span>,  <span>Chartres</span>,  <span>Rome</span>,  <span>Lisbon</span>,  <span>Madrid</span>,  <span>Barcelona</span>,  <span>Porto</span>,  <span>Coimbra</span>,  <span class="reg"><i>Andalusia</i> (<span>Seville</span>,  <span>Granada</span>,  <span>Córdoba</span>,  <span>Málaga</span>,  <span>Cádiz</span>,  <span>Mijas</span>)</span>,       <span>Cáceres</span>,  <span>Bordeaux</span>,  <span class="reg"><i>Basque Coast</i> (<span>San Sebastián</span>,  <span>Biarritz</span>)</span>,   <span>Toulouse</span>,  <span>Istanbul</span>,  <span>Athens</span>,  <span>Vienna</span>,  <span>Bratislava</span>,  <span>Prague</span>,  <span>Dresden</span>,  <span>Warsaw</span>,  <span>Kraków</span>,  <span>Stockholm</span>,  <span>Helsinki</span>,  <span>Tallinn</span>,  <span>Berlin</span>,  <span>Amsterdam</span>,  <span>Brussels</span>,  <span class="reg"><i>Rhine-Main</i> (<span>Frankfurt</span>,  <span>Wiesbaden</span>,  <span>Mainz</span>,  <span>Heidelberg</span>)</span>,     <span>Cologne</span>,  <span>Düsseldorf</span>,  <span>Zurich</span>,  <span>Milan</span>,  <span>Venice</span>,  <span class="reg"><i>Côte d’Azur</i> (<span>Nice</span>,  <span>Saint-Jean-Cap-Ferrat</span>,  <span>Èze</span>,  <span>Menton</span>,  <span>Vence</span>,  <span>Cannes</span>)</span>,       <span class="reg"><i>Emilia-Romagna</i> (<span>Bologna</span>,  <span>Ferrara</span>,  <span>Ravenna</span>,  <span>Rimini</span>)</span>,     <span>Naples</span></div><h4>North America and Hawaii, 32</h4><div class="names"><span>Chicago (Evanston)</span>,  <span>New York</span>,  <span>Honolulu</span>,  <span>Kāʻanapali</span>,  <span>Wailea</span>,  <span>Hāna</span>,  <span>Boston</span>,  <span>Toronto</span>,  <span>Los Angeles</span>,  <span>San Diego</span>,  <span>Tampa</span>,  <span>Lake Tahoe</span>,  <span>Las Vegas</span>,  <span>Seattle</span>,  <span>Portland</span>,  <span>Vancouver</span>,  <span>Sacramento</span>,  <span>Miami</span>,  <span>New Orleans</span>,  <span>Atlanta</span>,  <span>Savannah</span>,  <span>Pittsburgh</span>,  <span>Washington, D.C.</span>,  <span>Salt Lake City</span>,  <span>Lexington</span>,  <span>San Luis Obispo</span>,  <span>Santa Rosa</span>,  <span>Sonoma</span>,  <span>Yellowstone</span>,  <span>Zion</span>,  <span>Monument Valley</span>,  <span>Mount Rushmore</span></div><h4>Asia, 17</h4><div class="names"><span>Beijing</span>,  <span>Tokyo</span>,  <span>Yokohama</span>,  <span class="reg"><i>Kansai</i> (<span>Kyoto</span>,  <span>Osaka</span>,  <span>Kobe</span>,  <span>Himeji</span>)</span>,     <span>Nagoya</span>,  <span>Takayama</span>,  <span>Kanazawa</span>,  <span class="reg"><i>Setouchi</i> (<span>Okayama</span>,  <span>Kurashiki</span>,  <span>Naoshima</span>,  <span>Ogijima</span>,  <span>Shodoshima</span>)</span>,      <span class="reg"><i>Shikoku</i> (<span>Takamatsu</span>,  <span>Matsuyama</span>)</span> </div></dd></div>
 </dl></section>
 <!-- /atlas -->
 
@@ -252,7 +262,7 @@
 </footer>
 <p id="key">Gold is published or upcoming. White is map only. A number counts the places there.</p>
 <button type="button" id="home">See the whole earth</button>
-<script src="/travel/assets/journal-23.js" defer onerror="document.documentElement.className=''"></script>
+<script src="/travel/assets/journal-24.js" defer onerror="document.documentElement.className=''"></script>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "06fce72a9640479abfa259f90d1cc21f"}'></script>
 </body>
 </html>
