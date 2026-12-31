@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Published stories only, newest first. The day is the one on the story; noon keeps it the same day nearly everywhere. -->
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<channel>
+  <title>Almost Familiar</title>
+  <link>https://andreative.com/travel/</link>
+  <description>A travel journal of places you feel you have been before.</description>
+  <language>en</language>
+  <atom:link href="https://andreative.com/travel/feed.xml" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>Thirteen Hours</title>
+    <link>https://andreative.com/travel/thirteen-hours/</link>
+    <guid isPermaLink="true">https://andreative.com/travel/thirteen-hours/</guid>
+    <pubDate>Tue, 29 Dec 2026 12:00:00 GMT</pubDate>
+    <dc:creator>Andrew Su</dc:creator>
+    <description>Eleven hotels around the Pearl River Delta that I haven’t stayed in, each at the hour I’d want to walk in.</description>
+  </item>
+</channel>
+</rss>

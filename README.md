@@ -9,9 +9,11 @@ Every push to `main` deploys through Cloudflare Pages.
 There is no build step and there are no dependencies.
 
 - `andreative/` and `andrewsu/` are each one self-contained `index.html`, with type, images and shaders embedded. `andreative/about/` is andreative.com/about/.
-- `travel/index.html` is the front of Almost Familiar: the globe, the index, and a short list of stories. Each story is a page in a folder beside it, such as `travel/thirteen-hours/`, and the notes at the top of each file say how to add one. Old `/travel/#alila` addresses are sent on to the story by a few lines in the head of the front page.
+- `travel/index.html` is the front of Almost Familiar: the published stories, then the atlas of every place on the globe. Each story is a page in a folder beside it, such as `travel/thirteen-hours/`, and the notes at the top of each file say how to add one. Old `/travel/#alila` addresses are sent on to the story by a few lines in the head of the front page.
 - `travel/assets/` holds what those pages and About share: one stylesheet, one script, the type, the pictures and the maps of the earth. Pictures are named by width (`harbour-800.webp`) and listed in `srcset`. Browsers keep these files for a year, so **never change one under the same name**: copy `journal-2.css` to `journal-3.css`, edit that, and point the pages at it. The old number can go once no open page needs it. The same goes for the script and the pictures.
 - Beside each `index.html` sit the few files with an address of their own: `og.jpg` (the 1200 × 630 share card), `apple-touch-icon.png` and, at each root, `favicon.ico`, `robots.txt`, `sitemap.xml` and `404.html`.
+
+A new story also needs an `<item>` in `travel/feed.xml`, with the day it was published. The field at the end of a story only writes an email in the reader's own mail app: there is no list on a server.
 
 A new page needs two lines: its address in `PAGES` in `functions/[[path]].js`, and a `<loc>` with a `<lastmod>` in `andreative/sitemap.xml`. Change the `<lastmod>`, and `dateModified` in the page, when its content changes. The Cloudflare builds publish only the front `index.html` files, so the Function serves the rest and answers unknown addresses with the 404 page.
 
