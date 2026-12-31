@@ -12,7 +12,7 @@ There is no build step and there are no dependencies.
 - `travel/index.html` is the front of Almost Familiar: the published stories, then the atlas of every place on the globe. Each story is a page in a folder beside it, such as `travel/thirteen-hours/`, and the notes at the top of each file say how to add one. Old `/travel/#alila` addresses are sent on to the story by a few lines in the head of the front page.
 - `travel/assets/` holds what those pages and About share: one stylesheet, one script, the type, the pictures and the maps of the earth. Pictures are named by width (`harbour-800.webp`) and listed in `srcset`. Browsers keep these files for a year, so **never change one under the same name**: copy `journal-2.css` to `journal-3.css`, edit that, and point the pages at it. The old number can go once no open page needs it. The same goes for the script and the pictures.
 - `tools/atlas.js` writes the atlas and the markers on the still globe into `travel/index.html`, so that they are there without any script. Run it after adding a story or a place.
-- Beside each `index.html` sit the few files with an address of their own: `og.jpg` or `og-2.jpg` (the 1200 × 630 share card; a changed card needs a new name), `apple-touch-icon.png` and, at each root, `favicon.ico`, `robots.txt`, `sitemap.xml` and `404.html`.
+- Beside each `index.html` sit the few files with an address of their own: `og.jpg` or `og-3.jpg` (the 1200 × 630 share card; a changed card needs a new name), `apple-touch-icon.png` and, at each root, `favicon.ico`, `robots.txt`, `sitemap.xml` and `404.html`.
 
 A new story also needs an `<item>` in `travel/feed.xml`, with the day it was published. The field at the end of a story only writes an email in the reader's own mail app: there is no list on a server.
 
@@ -95,7 +95,9 @@ Someone who never thinks about film should love this as a travel magazine. A cin
 
 | Situation | What happens |
 |---|---|
-| No WebGL, software rendering, data saver | The cover still *(a plain version exists)* |
+| No WebGL, or a card too slow for it | The same globe, worked out on a plain canvas (`globe-soft-1.js`): it turns, zooms and finds every place *(exists)* |
+| Data saver | The cover still, until the globe is touched *(exists)* |
+| No script | The cover still *(a plain version exists)* |
 | Slow frames | Lower resolution first, then stills *(exists)* |
 | Reduced motion | Cuts instead of moves *(exists)* |
 | Phone | Smaller textures *(exists)*; the card becomes a bottom sheet |

@@ -4,7 +4,7 @@
 <channel>
   <title>Almost Familiar</title>
   <link>https://andreative.com/travel/</link>
-  <description>A travel journal of places you feel you have been before.</description>
+  <description>Almost Familiar is a travel journal of places you feel you have been before.</description>
   <language>en</language>
   <atom:link href="https://andreative.com/travel/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
@@ -13,7 +13,7 @@
     <guid isPermaLink="true">https://andreative.com/travel/thirteen-hours/</guid>
     <pubDate>Tue, 29 Dec 2026 12:00:00 GMT</pubDate>
     <dc:creator>Andrew Su</dc:creator>
-    <description>Eleven hotels around the Pearl River Delta that I haven’t stayed in, each at the hour I’d want to walk in.</description>
+    <description>Eleven hotels around the Pearl River Delta, each at the hour I’d want to walk in.</description>
   </item>
 </channel>
 </rss>
