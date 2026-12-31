@@ -14,12 +14,14 @@ Sources, all freely reusable with credit to NASA:
   lights  Black Marble 2016 (Suomi NPP VIIRS), 500 m, from NASA GIBS, layer VIIRS_Black_Marble, same pieces, lit-0-0.png ...
   lakes   Natural Earth 1:10m lakes and land (public domain), in a folder ne/
 
-Every square is 1024 px with 4 px of its neighbours round it, in two sets: 16,384 and 32,768 px round the equator.
+Every square is 1024 px with 4 px of its neighbours round it, in three sets: 16,384 and 32,768 px round the equator, and for the closest look
+65,536 px, only within a screen of a place on the site's list. The photographs themselves have 86,400: there is nothing finer to be had from them.
 
 usage: globe_tiles.py new SRC; day SRC A1 (and the other seven); rel SRC; sea SRC; draw SRC WORKER WORKERS; lit SRC; small SRC; bay SRC;
+       fetch SRC WORKER WORKERS; near SRC OUT WORKER WORKERS;
        cut SRC OUT d|l WORKER WORKERS; list OUT JS
 """
-import json, os, sys
+import io, json, os, re, sys, time, urllib.request
 import cv2
 import numpy as np
 from PIL import Image, ImageFilter
@@ -164,9 +166,83 @@ def cut(src, out, kind, me, of):
             if np.percentile(diff, 99.7) < (6 if kind == 'l' else 7 if n == 16 else 3.2): continue  # open sea, plains or darkness: the lighter picture already says it all
             Image.fromarray(a).save(f'{out}/{kind}{n}/{x}-{y}.webp', quality=84 if kind == 'd' else 70, method=5)
 
+def beside():  # the finest squares: those a large screen could show with one of the places in the middle
+    page = open(os.path.join(os.path.dirname(__file__), '../travel/index.html')).read(); n = 64; d = 360/n; out = set()
+    for a, b in re.findall(r'data-(?:at|end|stop)="(-?[\d.]+),(-?[\d.]+)', page):
+        a, b = float(a), float(b); up, along = 3.3, 5.8/np.cos(np.radians(a))
+        for y in range(int((90 - a - up)/d), int((90 - a + up)/d) + 1):
+            for x in range(int((b + 180 - along)//d), int((b + 180 + along)//d) + 1): out.add((x % n, y))
+    return sorted(out, key=lambda q: (q[1], q[0]))
+
+NEAR_W, NEAR_P = 65536, 192
+
+def fetch(src, me, of):  # relief and lights for those squares and what is round them, at 65,536 px round
+    os.makedirs(f'{src}/near', exist_ok=True); d = 360/NEAR_W
+    for x, y in beside()[me::of]:
+        w = x*T*d - 180 - NEAR_P*d; n = 90 - y*T*d + NEAR_P*d; s = T + 2*NEAR_P
+        for name, layer in (('rel', 'ASTER_GDEM_Greyscale_Shaded_Relief'), ('lit', 'VIIRS_Black_Marble')):
+            f = f'{src}/near/{name}-{x}-{y}.png'
+            if os.path.exists(f): continue
+            u = ('https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&STYLES=&CRS=EPSG:4326&FORMAT=image/png'
+                 f'&WIDTH={s}&HEIGHT={s}&BBOX={n - s*d:.6f},{w:.6f},{n:.6f},{w + s*d:.6f}&LAYERS={layer}')
+            for go in range(5):
+                try:
+                    b = urllib.request.urlopen(u, timeout=60).read(); Image.open(io.BytesIO(b)).load(); open(f, 'wb').write(b); break
+                except Exception as e:
+                    if go == 4: raise
+                    time.sleep(2**go)
+
+def near(src, out, me, of):  # the same map as draw() and stage_lit(), with the shore, the hills and the lamps at twice the fineness
+    big = np.load(f'{src}/map32.npy', mmap_mode='r'); sea = np.load(f'{src}/sea.npy'); land32 = np.load(f'{src}/land32.npy', mmap_mode='r'); inland = np.load(f'{src}/inland.npy', mmap_mode='r')
+    lit32 = np.load(f'{src}/lit32.npy', mmap_mode='r'); day = {}; P = NEAR_P; n = T + 2*P; k3 = np.ones((3, 3), np.uint8); keep = np.s_[P - G:P + T + G]
+    for kind in 'dl': os.makedirs(f'{out}/{kind}64', exist_ok=True)
+    def photo(x, y):  # from the 86,400 px photographs, one sheet of 21,600 at a time
+        s = NEAR_W//4; o = np.zeros((n, n, 3), np.float32); X0, Y0 = x*T - P, y*T - P
+        for r in (0, 1):
+            for c in range(-1, 5):
+                a, b = max(X0, c*s), min(X0 + n, (c+1)*s); t, u = max(Y0, r*s), min(Y0 + n, (r+1)*s)
+                if a >= b or t >= u: continue
+                key = 'ABCD'[c % 4] + str(r + 1)
+                if key not in day: day.clear(); day[key] = Image.open(f'{src}/day-{key}.jpg').convert('RGB')
+                q = 21600/s; o[t-Y0:u-Y0, a-X0:b-X0] = np.asarray(day[key].resize((b-a, u-t), Image.LANCZOS, box=((a-c*s)*q, (t-r*s)*q, (b-c*s)*q, (u-r*s)*q)))
+        return o
+    def twice(a, x, y, how=cv2.INTER_CUBIC):  # a piece of one of the 32,768 px sheets, enlarged to lie under this one
+        w = np.array(window(a, x, y, T//2, P//2 + 4)); return cv2.resize(w, (n + 16, n + 16), interpolation=how)[8:-8, 8:-8]
+    def save(kind, a, x, y):
+        a = np.clip(a[keep, keep] if a.ndim == 2 else a[keep, keep], 0, 255).astype(np.uint8); Image.fromarray(a).save(f'{out}/{kind}64/{x}-{y}.webp', quality=80 if kind == 'd' else 72, method=5)
+    for x, y in beside()[me::of]:
+        r = np.asarray(Image.open(f'{src}/near/rel-{x}-{y}.png').convert('L')); m32 = twice(land32, x, y, cv2.INTER_LINEAR); in32 = twice(inland, x, y, cv2.INTER_NEAREST)
+        grey = ((r >= 81) & (r <= 96)).astype(np.uint8)*255; wet = blur(grey, 1.5) > 127; m = (~wet).astype(np.uint8); hole = r < 4; m[hole] = m32[hole]
+        m[(cv2.erode(in32, np.ones((41, 41), np.uint8)) > 0) & (m32 > 0)] = 1
+        for v, least in ((1, 6), (0, 680)):
+            _, l, st, _ = cv2.connectedComponentsWithStats((m == v).astype(np.uint8), connectivity=4); tiny = st[:, 4] < least; tiny[0] = False; m[tiny[l]] = 1 - v
+        old = twice(big, x, y).astype(np.float32)
+        if m.any():
+            d = photo(x, y); lum = d @ np.array([.3, .6, .1], np.float32); R, G_, B = d[..., 0], d[..., 1], d[..., 2]
+            bad = ((lum < 30) & (B > G_*.8)) | ((B > R*1.1) & (B > G_*.98) & (lum < 150))
+            dry = ((cv2.erode(m, k3) > 0) & (cv2.dilate(bad.astype(np.uint8), k3) == 0)).astype(np.float32)
+            q = (n//2, n//2); w = cv2.resize(dry, q, interpolation=cv2.INTER_AREA); cw = cv2.resize(d*dry[..., None], q, interpolation=cv2.INTER_AREA)
+            c = cw/np.maximum(w, 1e-3)[..., None]; k1, k2 = blur(w, 4), blur(w, 24); f1, f2 = blur(cw, 4)/np.maximum(k1, 1e-4)[..., None], blur(cw, 24)/np.maximum(k2, 1e-4)[..., None]
+            fill = np.where((k1 > .03)[..., None], f1, np.where((k2 > .002)[..., None], f2, cv2.resize(old, q, interpolation=cv2.INTER_AREA)))
+            c = np.clip(np.where((w > .6)[..., None], c, fill), 0, 255).astype(np.uint8)
+            for v in (5, 9, 9): c = cv2.medianBlur(c, v)
+            c = cv2.bilateralFilter(c, 9, 22, 4); c = blur(cv2.resize(c.astype(np.float32), (n, n), interpolation=cv2.INTER_CUBIC), 1.4)
+            flat = ((r >= 81) & (r <= 96)).astype(np.float32); rw = cv2.erode(m, k3).astype(np.float32)*(1 - flat*(blur(flat, 1.5) > .12))*(r > 3)
+            dv = (r.astype(np.float32) - 143.5)/143.5*rw; e, a, b = [blur(dv, v)/np.maximum(blur(rw, v), .35) for v in (1.5, 3.4, 10)]
+            ice = np.clip((blur(c, 12).min(2) - 95)/70, 0, 1)*.8; e *= 1 - ice; a *= 1 - ice; b *= 1 - ice*.75
+            c *= np.clip(1 + .75*e + 1.2*a + 2.4*b, .45, 1.5)[..., None]
+        else: c = old
+        yy = ((np.arange(n) + y*T - P + .5)/32 - .5).astype(np.float32); xx = ((np.arange(n) + x*T - P + .5)/32 - .5 + 16).astype(np.float32)
+        s = cv2.remap(np.pad(sea, ((0, 0), (16, 16), (0, 0)), 'wrap'), np.tile(xx, (n, 1)), np.tile(yy[:, None], (1, n)), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        al = blur(m.astype(np.float32), .9)[..., None]; o = (c*al + s*(1 - al))*1.04 + .5
+        if np.percentile(np.abs(o - old)[keep, keep], 99.7) >= 3.2: save('d', o, x, y)
+        row = np.asarray(Image.open(f'{src}/near/lit-{x}-{y}.png').convert('RGB')).astype(np.float32); v = np.clip((row[..., 0] - .55*np.minimum(row[..., 2], 60) - 5)*1.17, 0, 255)
+        core, by, mid, far = blur(v, 1.3), blur(v, 4), blur(v, 9), blur(v, 24); gate = np.clip((mid - 7)/26, 0, 1); v = np.clip(.5*core + .3*by + .2*mid + .3*far - 9, 0, None)*gate*gate*(3 - 2*gate); v = 225*(1 - np.exp(-v/150))
+        if np.percentile(np.abs(v - twice(lit32, x, y))[keep, keep], 99.7) >= 6 or v[keep, keep].max() > 30: save('l', v, x, y)
+
 def listing(out, js):
     d = {}
-    for k in ('d16', 'd32', 'l16'):
+    for k in ('d16', 'd32', 'd64', 'l16', 'l64'):
         n = int(k[1:]); bits = ''.join('1' if os.path.exists(f'{out}/{k}/{i % n}-{i//n}.webp') else '0' for i in range(n*n//2))
         d[k] = f'{int(bits, 2):0{n*n//8}x}'
     open(js, 'w').write('// Which close-up squares there are (see tools/globe_tiles.py). One bit each, west to east and north to south.\nexport default ' + json.dumps(d) + ';\n')
@@ -178,5 +254,7 @@ if __name__ == '__main__':
     elif job == 'day': stage_day(src, a[3])
     elif job == 'draw': draw(src, int(a[3]), int(a[4]))
     elif job == 'cut': cut(src, a[3], a[4], int(a[5]), int(a[6]))
+    elif job == 'fetch': fetch(src, int(a[3]), int(a[4]))
+    elif job == 'near': near(src, a[3], int(a[4]), int(a[5]))
     elif job == 'list': listing(src, a[3])
     else: {'rel': stage_rel, 'sea': stage_sea, 'lit': stage_lit, 'small': small, 'bay': bay}[job](src)
