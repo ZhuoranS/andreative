@@ -110,11 +110,13 @@ def draw(src, me, of):
 
 def stage_lit(src):  # the lamps without the blue ground under them, and towns as calm pools of light, not streets
     big = np.lib.format.open_memmap(f'{src}/lit32.npy', 'w+', np.uint8, (H, W))
-    for y in range(8):
-        row = np.concatenate([np.asarray(Image.open(f'{src}/lit-{x}-{y}.png').convert('RGB')) for x in range(16)], 1).astype(np.float32)
+    strip = lambda y: np.concatenate([np.asarray(Image.open(f'{src}/lit-{x}-{y}.png').convert('RGB')) for x in range(16)], 1)
+    up, now = None, strip(0)
+    for y in range(8):  # each strip with the edges of the ones above and below it, so that no join shows
+        down = strip(y+1) if y < 7 else None; row = np.concatenate([(up if up is not None else now[:1].repeat(64, 0))[-64:], now, (down if down is not None else now[-1:].repeat(64, 0))[:64]]).astype(np.float32)
         v = np.clip((row[..., 0] - .55*np.minimum(row[..., 2], 60) - 5)*1.17, 0, 255); v = np.pad(v, ((0, 0), (64, 64)), 'wrap')
         near, mid, far = blur(v, 2.4), blur(v, 6), blur(v, 13); gate = np.clip((mid - 9)/26, 0, 1); v = np.clip(.55*near + .3*mid + .45*far - 7, 0, None)*gate*gate*(3 - 2*gate); v = 225*(1 - np.exp(-v/150))
-        big[y*2048:(y+1)*2048] = np.clip(v[:, 64:-64], 0, 255).astype(np.uint8)
+        big[y*2048:(y+1)*2048] = np.clip(v[64:-64, 64:-64], 0, 255).astype(np.uint8); up, now = now, down
     big.flush()
 
 def bay(src):  # the close-up of the Pearl River Delta in "Thirteen Hours": 112.4-115.2 E, 21.2-24 N, relief and lights fetched for just that box
@@ -147,7 +149,7 @@ def window(a, x, y, s, g):  # a square and its border, round the date line and s
 def cut(src, out, kind, me, of):
     big = np.load(f'{src}/{"map" if kind == "d" else "lit"}32.npy', mmap_mode='r'); size = (T + 2*G,)*2
     base = Image.open(ASSETS + ('globe-day-2.webp' if kind == 'd' else 'globe-lights-2.webp')).convert('RGB' if kind == 'd' else 'L')
-    for n in (16, 32) if kind == 'd' else (16,):  # pools of light need no second set
+    for n in (16, 32) if kind == 'd' else (16,):  # pools of light need no second set; the page reads them from map/n16/, l16/ being an older cut
         os.makedirs(f'{out}/{kind}{n}', exist_ok=True); f = 32//n
         for i in range(me, n*n//2, of):
             y, x = divmod(i, n); a = np.array(window(big, x, y, T*f, G*f))
