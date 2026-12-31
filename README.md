@@ -11,7 +11,8 @@ There is no build step and there are no dependencies.
 - `andreative/` and `andrewsu/` are each one self-contained `index.html`, with type, images and shaders embedded. `andreative/about/` is andreative.com/about/.
 - `travel/index.html` is the front of Almost Familiar: the published stories, then the atlas of every place on the globe. Each story is a page in a folder beside it, such as `travel/thirteen-hours/`, and the notes at the top of each file say how to add one. Old `/travel/#alila` addresses are sent on to the story by a few lines in the head of the front page.
 - `travel/assets/` holds what those pages and About share: one stylesheet, one script, the type, the pictures and the maps of the earth. Pictures are named by width (`harbour-800.webp`) and listed in `srcset`. Browsers keep these files for a year, so **never change one under the same name**: copy `journal-2.css` to `journal-3.css`, edit that, and point the pages at it. The old number can go once no open page needs it. The same goes for the script and the pictures.
-- Beside each `index.html` sit the few files with an address of their own: `og.jpg` (the 1200 × 630 share card), `apple-touch-icon.png` and, at each root, `favicon.ico`, `robots.txt`, `sitemap.xml` and `404.html`.
+- `tools/atlas.js` writes the atlas and the markers on the still globe into `travel/index.html`, so that they are there without any script. Run it after adding a story or a place.
+- Beside each `index.html` sit the few files with an address of their own: `og.jpg` or `og-2.jpg` (the 1200 × 630 share card; a changed card needs a new name), `apple-touch-icon.png` and, at each root, `favicon.ico`, `robots.txt`, `sitemap.xml` and `404.html`.
 
 A new story also needs an `<item>` in `travel/feed.xml`, with the day it was published. The field at the end of a story only writes an email in the reader's own mail app: there is no list on a server.
 
