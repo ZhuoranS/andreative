@@ -2,10 +2,10 @@
    frame: a name that is up may not leave its place beside its dot, and, but for the way out, none may come and go more than once or change its drawing.
    On the way out the markers of regions slide to their places; no more than 8 pixels in a frame.
      node still.js http://localhost:8801 1440x900 "Côte d’Azur" Kansai */
-const {size,open,run}=require('./lib.js'),[origin,wh,...names]=process.argv.slice(2);
+const {size,open,run,args,count}=require('./lib.js'),[origin,wh,...names]=args;
 run(`still ${wh} ${names.join(', ')}`,async fail=>{
   const page=await open(origin,'/travel/',size(wh),{calm:false});
-  for(const name of names){
+  let frames=0;for(const name of names){
     const r=await page.evaluate(async name=>{
       const N=__night,W=innerWidth,H=innerHeight,nap=t=>new Promise(r=>setTimeout(r,t)),frame=()=>new Promise(r=>requestAnimationFrame(r)),sky=document.querySelector('.sky'),R={};
       const look=()=>new Map(N.nodes.filter(n=>n.o>0).map(n=>{const s=n.kids.length?n.tag:n.el.firstElementChild,d=n.el.getBoundingClientRect(),b=s&&n.named?s.getBoundingClientRect():null;return [n,{id:n.name||`(${n.n})`,named:n.named,k:s&&s.k,x:b&&b.left-d.left,y:b&&b.top-d.top,o:n.o,op:s?+getComputedStyle(s).opacity:0}]}));
@@ -20,9 +20,10 @@ run(`still ${wh} ${names.join(', ')}`,async fail=>{
       const wheel=d=>sky.dispatchEvent(new WheelEvent('wheel',{deltaY:d,ctrlKey:true,clientX:W/2,clientY:H/2,bubbles:true,cancelable:true}));
       await watch('pinched',1500,(q,i)=>{if(i%4===0)wheel(q<.45?.55:-.7)});await watch('pinched',900);
       await watch('out',5000,()=>N.cam.R>1200&&wheel(4));await watch('out',1500);return R},name);
+    const saw=Object.values(r).reduce((k,q)=>k+q.frames,0);frames+=saw;if(saw<600)fail(`${name}: only ${saw} frames in 16 seconds; the machine was too busy to tell`);
     for(const [part,q] of Object.entries(r)){const twice=Object.entries(q.blinks).filter(([,n])=>n>2).map(([id])=>id);
       console.log(`  ${wh} ${name}, ${part}: ${q.frames} frames, ${q.jumps.length} moves${q.most?` of up to ${q.most.toFixed(1)}px`:''}, ${Object.keys(q.blinks).length} came or went, ${q.drawings} drawings changed`);
       if(part==='out'){if(q.most>8)fail(`${name}, out: a name moved ${q.most.toFixed(1)}px in one frame`);continue}
       if(q.jumps.length)fail(`${name}, ${part}: ${q.jumps.slice(0,4).join(' | ')}`);if(twice.length)fail(`${name}, ${part}: on and off, ${twice.join(', ')}`);if(q.drawings)fail(`${name}, ${part}: drawings came or went`)}}
-  for(const e of page.errs)fail('error on the page: '+e);
+  count({regions:names.length,frames});for(const e of page.errs)fail('error on the page: '+e);
 });

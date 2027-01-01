@@ -1,0 +1,35 @@
+/* Do the checks notice when something is wrong? The site is served once more with one thing spoiled on the way, and the check that is there for it has to say so, in the right words; with nothing spoiled the same
+   checks have to pass. To be run when the checks themselves are changed. An older copy of them can be run beside these, to see that both notice the same.
+     node broken.js http://localhost:8801 [name,name] [--old=/folder/of/older/checks] */
+const http=require('http'),path=require('path'),{spawn}=require('child_process'),{open,places,args,opt}=require('./lib.js'),[origin,only]=args;
+const J=/\/journal-\d+\.js$/,N=/\/names-\d+\.js$/,S=/\/sketches-\d+\.js$/,css=t=>`\n;document.head.append(Object.assign(document.createElement('style'),{textContent:${JSON.stringify(t)}}));\n`;
+const swap=(a,b)=>t=>{if(t.split(a).length!==2)throw Error(`what was to be spoiled is not there once: ${a}`);return t.replace(a,()=>b)},add=b=>t=>t+b;
+const hide=name=>add(css(`.mark[aria-label^="${name}"]>span{visibility:hidden!important}`));
+/* name, the file and what is done to it, the check (KOBE, BIARRITZ…: the part with just that place), what it has to say, and whether the checks of before the clock can see it at all */
+const fixtures=at=>[
+  ['names a little too low',J,add(css('.mark:nth-child(2n)>span{translate:0 14px}')),['labels','1440x900','3560',at('Kyoto')],/ x | on the dot of | the line of /],
+  ['no heed of what is in the way',J,t=>swap('const meets=(n,b,s)=>{','const meets=(n,b,s)=>{return false;')(swap('const bumps=(n,b,s)=>{','const bumps=(n,b,s)=>{return 0;')(t)),['labels','1440x900','1300,2000,2900',at('Ferrara')],/ x | on the dot of | the line of /],
+  ['a place without a name',J,hide('Kobe'),['labels','390x844','4200',at('Kobe')],/Kobe has no name/],
+  ['a place without its drawing',S,t=>{if(!/Kobe/.test(t))throw Error('no Kobe');return t.replace(/Kobe/g,'Kobé')},['labels','390x844','5200',at('Kobe')],/Kobe has no drawing/],
+  ['a region short of a drawing',S,t=>t.replace(/Kobe/g,'Kobé'),['regions','390x844'],/drawn, of/],
+  ['touch squares six pixels short',J,swap('X<c.box.b&&','X<c.box.b-6&&'),['taps','320x640','5200',at('Kobe')],/of 81 presses lost/],
+  ['a mouse on a name means another',J,swap('if(own)best=own.el;else if(on&&','if(own)best=own.el;else if(0&&'),['taps','1440x900','3560',at('Kyoto')],/its name answers with another/],
+  ['names that tremble',J,add(css('@keyframes j{50%{translate:3px 0}}.mark>span{animation:j .8s steps(1) infinite}')),['still','390x844','Kansai'],/still: .*px at/],
+  ['names that leap',J,add(css('@keyframes j{50%{translate:14px 0}}.mark>span{animation:j .8s steps(1) infinite}')),['pinch','390x844','Peru'],/Peru: .* at \d+(,| \|)/],
+  ['a place opened without its name',J,hide('Lima'),['zoom','1440x900','soft','light',at('Lima','zoom')],/no name for .*Lima/],
+  ['no name on the front page',J,add(`;setInterval(()=>{for(const e of document.querySelectorAll('.pins .pin>span:first-child'))if(/^Doha/.test(e.textContent))e.style.visibility='hidden'},50);`),['front','390x844','soft','1'],/Doha has no name/],
+  ['a story’s towns out of reach',J,add(css('#pins .pin span{pointer-events:none}#pins .pin::before,#pins .pin::after{display:none!important}')),['story','390x844'],/stop \d+: /],
+  ['a name that comes and goes for ever',J,swap('if(!roomLater(n,box(n,q)))continue;',''),['labels','1440x900','2900','1/4','--case=Espelette','--lead=3'],/did not come to rest/,'new only'],
+];
+(async()=>{
+  const page=await open(origin,'/travel/',[1440,900]),all=await places(page),order=await page.evaluate(()=>__night.nodes.flatMap(n=>!n.kids.length||n.whole?[n.name]:[]));await page.context().browser().close();
+  const at=(name,how)=>{const L=how?order:all.map(a=>a[0]),i=L.indexOf(name);if(i<0)throw Error('no '+name);return `${i}/${L.length}`};
+  const proxy=(file,spoil)=>new Promise(done=>{const s=http.createServer(async(q,r)=>{try{const a=await fetch(origin+q.url),type=a.headers.get('content-type')||'';let body=Buffer.from(await a.arrayBuffer());if(spoil&&a.ok&&file.test(q.url.split('?')[0])){body=Buffer.from(spoil(body.toString()));s.spoiled=true}r.writeHead(a.status,{'content-type':type,'cache-control':'no-store'});r.end(body)}catch(e){s.why=e.message;r.writeHead(500);r.end()}}).listen(0,'127.0.0.1',()=>done(s))});
+  const check=(dir,base,[file,...rest])=>new Promise(done=>{let out='';const p=spawn(process.execPath,[path.join(dir,file+'.js'),base,...rest]);p.stdout.on('data',d=>out+=d);p.stderr.on('data',d=>out+=d);p.on('close',code=>done({code,out}))});
+  const list=fixtures(at).filter(f=>!only||only.split(',').includes(f[0])),jobs=[],sets=[['these',__dirname],...(opt.old?[['the older',path.resolve(opt.old)]]:[])];let wrong=0;
+  for(const [who,dir] of sets)for(const f of list){if(who!=='these'&&f[5])continue;jobs.push([who,dir,f,true]);if(!jobs.some(j=>!j[3]&&j[0]===who&&String(j[2][3])===String(f[3])))jobs.push([who,dir,f,false])}
+  const work=async()=>{for(let j;j=jobs.shift();){const [who,dir,[name,file,spoil,job,says],bad]=j,s=await proxy(file,bad&&spoil),{code,out}=await check(dir,`http://127.0.0.1:${s.address().port}`,job);s.close();
+    const fine=!s.why&&(bad?s.spoiled&&code===1&&says.test(out):code===0),line=out.split('\n').find(l=>bad?says.test(l):/stopped|FAILED/.test(l))||'';if(!fine)wrong++;
+    console.log(`  ${fine?'':'WRONG: '}${who} checks, ${bad?name:'nothing spoiled'}: ${job.slice(0,3).join(' ')} ${code?'fails':'passes'}${s.why?' ('+s.why+')':''}${line?' “'+line.trim().slice(0,110)+'”':''}${fine?'':'\n'+out.slice(0,500)}`)}};
+  await Promise.all([1,2,3,4].map(work));console.log(`${wrong?'FAILED':'ok'}  broken: ${list.length} things spoiled${wrong?': '+wrong:''}`);process.exit(wrong?1:0);
+})().catch(e=>{console.log('  stopped: '+e.message+'\nFAILED  broken');process.exit(1)});

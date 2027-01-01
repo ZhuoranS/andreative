@@ -2,21 +2,15 @@
    and the same presses, drags, pinches, wheels and keys; then every mark is compared on every frame: where it is, how much of it shows, whether its name is up and
    on which side, its drawing, its line, its place in the Tab order, and on phones the 44 by 44 each one holds at every rest. Also the spots worked out for the closest.
      node same.js http://localhost:8802 http://localhost:8801 390x844 [scene,scene]     (the old one first; python3 serve.py 8802 <another checkout>) */
-const {size,open,run}=require('./lib.js'),[before,after,wh,only]=process.argv.slice(2);
+const clock=require('./clock.js'),{size,open,run,args}=require('./lib.js'),[before,after,wh,only]=args;
 
-async function film(){ // runs in the page
-  const frame=requestAnimationFrame.bind(window),N=__night,sky=document.querySelector('.sky'),W=innerWidth,H=innerHeight,real=performance.now.bind(performance);
-  const style=document.createElement('style');style.textContent='*{transition:none!important;animation:none!important}';document.head.append(style);Element.prototype.animate=function(){this.hopped=(this.hopped||0)+1;return {}};
-  let now=Math.ceil(real()/1e6)*1e6,due=[],id=1e6;performance.now=()=>now;const day=Date.UTC(2027,0,1,12);Date.now=()=>day+now;Object.defineProperty(Event.prototype,'timeStamp',{get:()=>now});
-  const later=(f,t,args=[])=>{due.push({id:++id,at:now+Math.max(0,t||0),f:()=>f(...args)});return id};
-  window.setTimeout=(f,t,...a)=>later(f,t,a);window.clearTimeout=window.cancelAnimationFrame=k=>{due=due.filter(d=>d.id!==k)};
-  window.requestAnimationFrame=f=>{due.push({id:++id,frame:true,f:()=>f(now)});return id};window.requestIdleCallback=f=>later(f,1);
-  for(let i=0;i<3;i++)await new Promise(frame); // whatever was still waiting for the real clock
+async function film(clock){ // runs in the page
+  const N=__night,sky=document.querySelector('.sky'),W=innerWidth,H=innerHeight,C0=await clock();
   const out=[],rec=()=>{const L=[];for(const n of N.nodes){if(!n.o)continue;const e=n.el,s=n.tag||(n.kids.length?null:e.firstElementChild);
       L.push([n.kids.length?'#'+e.getAttribute('aria-label').slice(0,60):n.name,e.className,e.style.cssText,e.tabIndex,e.getAttribute('aria-hidden')||'',s?s.className+' '+s.style.cssText+' k'+(s.k||0)+' h'+(s.hopped||0):'',n.line?n.line.style.cssText:'',n.named?1:0].join('|'))}
     for(const r of N.reels)L.push('story|'+r.pin.className+'|'+r.pin.style.cssText+'|'+r.pin.tabIndex);
     L.push('R'+N.cam.R.toFixed(3)+' said:'+(document.querySelector('.sky [role=status]')?.textContent||''));return L};
-  const step=async(n,act)=>{for(let i=0;i<n;i++){act?.(i/n,i);now+=i%7===3?33:16;const go=due.filter(d=>d.frame||d.at<=now);due=due.filter(d=>!go.includes(d));for(const d of go)d.f();await null;out.push(rec())}};
+  const step=async(n,act)=>{for(let i=0;i<n;i++){act?.(i/n,i);await C0.tick(i);out.push(rec())}};
   const held=()=>{const C=N.claims();out.push(C.M.map(m=>(m.el.getAttribute('aria-label')||'').slice(0,40)+' '+(m.box?[m.box.a,m.box.t]:'none')))};
   const rest=async(n=90)=>{await step(n);held()},touch=W<900;
   const ev=(type,x,y)=>sky.dispatchEvent(new PointerEvent(type,{pointerId:7,pointerType:touch?'touch':'mouse',isPrimary:true,button:0,buttons:1,clientX:x,clientY:y,bubbles:true,cancelable:true}));
@@ -45,7 +39,7 @@ run(`same ${wh} ${only||'all scenes'}`,async fail=>{
   const two=[];for(const o of [before,after])two.push(await open(o,'/travel/',size(wh),{calm:false}));
   const spots=await Promise.all(two.map(p=>p.evaluate(()=>{const N=__night,L=N.nodes.filter(n=>!n.kids.length);return N.plans.map(P=>L.map(n=>{const c=P.get(n);return c?[n.name,c.l,c.x,c.y,c.ex,c.ey,c.a,c.b,c.t,c.u,c.art,c.cost].join():n.name+' none'}))})));
   const off=spots[0].flatMap((S,i)=>S.filter((s,k)=>s!==spots[1][i][k]));console.log(`  ${wh}: ${spots[0].flat().length} spots for the closest, ${off.length} different`);if(off.length)fail('spots: '+off.slice(0,4).join(' | '));
-  for(const p of two)await p.evaluate(`(${film})().then(s=>{window.studio=s})`);
+  for(const p of two)await p.evaluate(`(${film})(${clock}).then(s=>{window.studio=s})`);
   const names=only?only.split(','):await two[0].evaluate(()=>Object.keys(studio.scenes));
   for(const name of names){
     const [a,b]=await Promise.all(two.map(p=>p.evaluate(name=>studio.run(name),name)));let bad=a.length===b.length?0:1,marks=0,first='';

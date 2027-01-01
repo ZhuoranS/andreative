@@ -2,14 +2,15 @@
    Pearl River Delta's circle it is the delta's own, and when it has come apart its places have theirs. Then places are opened as their own buttons open them, and each must have its name up, whole.
      node zoom.js http://localhost:8801 390x844 [live|soft|still] [light|dark|forced] [part/of]
    live: WebGL. soft: painted without it. still: the picture left if the painted one cannot be had; it only comes to four times nearer, so there only the presses are looked at. forced: a browser that darkens pages itself */
-const {chromium}=require('playwright'),[origin,wh,how='soft',scheme='light',part='0/4']=process.argv.slice(2),[w,h]=wh.split('x').map(Number),[pi,of]=part.split('/').map(Number),name=`zoom ${wh} ${how} ${scheme} part ${part}`;
+const {chromium}=require('playwright'),{args:plain,plansFor,finish,count,report}=require('./lib.js'),[origin,wh,how='soft',scheme='light',part='0/4']=plain,[w,h]=wh.split('x').map(Number),[pi,of]=part.split('/').map(Number),name=`zoom ${wh} ${how} ${scheme} part ${part}`;
 (async()=>{
-  const fails=[],fail=s=>{fails.push(s);if(fails.length<=12)console.log('  '+s)};
+  const fails=[],fail=s=>{fails.push(s);report.fails.push(s);if(fails.length<=12)console.log('  '+s)};
   const args=how==='live'?['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']:['--disable-gpu','--disable-software-rasterizer'];if(scheme==='forced')args.push('--enable-features=WebContentsForceDark','--blink-settings=forceDarkModeEnabled=true');
   const b=await chromium.launch({args}),c=await b.newContext({viewport:{width:w,height:h},hasTouch:w<900,isMobile:w<900,colorScheme:scheme==='light'?'light':'dark'}),p=await c.newPage();p.on('pageerror',e=>fail('error on the page: '+e.message));
   if(how==='live')await p.addInitScript(()=>{WebGL2RenderingContext.prototype.drawArrays=()=>{}}); // the earth itself is not painted, as in lib.js
+  if(how!=='still')await plansFor(p);
   await p.route(how==='still'?/insights|globe-soft/:/insights/,r=>r.abort());await p.goto(`${origin}/travel/?globe=${how==='live'?'live':'peek'}`);await p.waitForFunction(()=>window.__night&&__night.nodes.length,null,{timeout:30000});
-  if(how!=='still')await p.waitForFunction(()=>__night.planned,null,{timeout:60000});await p.waitForTimeout(1500);
+  if(how!=='still')await p.waitForFunction(()=>__night.planned,null,{timeout:90000});await p.waitForTimeout(1500);
   await p.evaluate(()=>{window.up=e=>{const s=e.firstElementChild;if(!s)return false;let k=1;for(let x=s;x&&x!==document.documentElement;x=x.parentElement){const c=getComputedStyle(x);if(x===s&&c.visibility==='hidden')return false;k*=+c.opacity;const f=/opacity\(([\d.]+)\)/.exec(c.filter);if(f)k*=+f[1]}const q=s.getBoundingClientRect();return k>.9&&q.width>25&&q.left>=-1&&q.right<=innerWidth+1&&q.top>45&&q.bottom<innerHeight}});
   const settled=async(f,arg,tries=14)=>{let r;for(let i=0;i<tries;i++){await p.waitForTimeout(350);r=await p.evaluate(f,arg);if(r.ok)break}return r},T={presses:0,places:0};
   for(let i=1;i<=8;i++){const at=await p.evaluate(()=>{const r=document.querySelector('.lens .in').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]});if(w<900)await p.touchscreen.tap(...at);else await p.mouse.click(...at);await p.waitForTimeout(1300);T.presses++;
@@ -17,5 +18,5 @@ const {chromium}=require('playwright'),[origin,wh,how='soft',scheme='light',part
   await p.emulateMedia({reducedMotion:'reduce',colorScheme:scheme==='light'?'light':'dark'}); // the presses are made with the earth moving as it does for most people; to go to each place it may jump
   if(how!=='still'){const all=await p.evaluate(()=>__night.nodes.flatMap((n,i)=>!n.kids.length||n.whole?[[i,n.name]]:[]));
     for(let j=pi;j<all.length;j+=of){const [i,n]=all[j];await p.evaluate(i=>__night.visit(__night.nodes[i]),i);T.places++;const r=await settled(i=>{const all=n=>n.kids.length?n.kids.flatMap(all):[n],L=all(__night.nodes[i]),no=L.filter(l=>!up(l.el)).map(l=>l.name);return {ok:!no.length,no}},i,10);if(!r.ok)fail(`${n} opened: no name for ${r.no.join(', ')}`)}}
-  T.script=await p.evaluate(()=>document.querySelector('script[src*=journal]').src.split('/').pop());console.log(`  ${wh} ${how} ${JSON.stringify(T)}`);await b.close();return fails.length;
-})().then(n=>{console.log(`${n?'FAILED':'ok'}  ${name}${n?': '+n:''}`);process.exit(n?1:0)},e=>{console.log('  stopped: '+e.message.slice(0,300)+`\nFAILED  ${name}`);process.exit(1)});
+  T.script=await p.evaluate(()=>document.querySelector('script[src*=journal]').src.split('/').pop());count(T);console.log(`  ${wh} ${how} ${JSON.stringify(T)}`);await b.close();return fails.length;
+})().then(n=>{finish(name,n);console.log(`${n?'FAILED':'ok'}  ${name}${n?': '+n:''}`);process.exit(n?1:0)},e=>{finish(name,-1,e.message.slice(0,300));console.log('  stopped: '+e.message.slice(0,300)+`\nFAILED  ${name}`);process.exit(1)});
