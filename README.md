@@ -9,9 +9,13 @@ Every push to `main` deploys through Cloudflare Pages.
 There is no build step and there are no dependencies.
 
 - `andreative/` and `andrewsu/` are each one self-contained `index.html`, with type, images and shaders embedded. `andreative/about/` is andreative.com/about/.
-- `travel/index.html` is the front of Almost Familiar: the globe, the index, and a short list of stories. Each story is a page in a folder beside it, such as `travel/thirteen-hours/`, and the notes at the top of each file say how to add one. Old `/travel/#alila` addresses are sent on to the story by a few lines in the head of the front page.
+- `travel/index.html` is the front of Almost Familiar: the published stories, then the atlas of every place on the globe. Each story is a page in a folder beside it, such as `travel/thirteen-hours/`, and the notes at the top of each file say how to add one. Old `/travel/#alila` addresses are sent on to the story by a few lines in the head of the front page.
 - `travel/assets/` holds what those pages and About share: one stylesheet, one script, the type, the pictures and the maps of the earth. Pictures are named by width (`harbour-800.webp`) and listed in `srcset`. Browsers keep these files for a year, so **never change one under the same name**: copy `journal-2.css` to `journal-3.css`, edit that, and point the pages at it. The old number can go once no open page needs it. The same goes for the script and the pictures.
-- Beside each `index.html` sit the few files with an address of their own: `og.jpg` (the 1200 × 630 share card), `apple-touch-icon.png` and, at each root, `favicon.ico`, `robots.txt`, `sitemap.xml` and `404.html`.
+- `tools/atlas.js` writes the atlas and the markers on the still globe into `travel/index.html`, so that they are there without any script. Run it after adding a story or a place.
+- `tools/checks/` holds the globe's checks: names, drawings and lines never touch (`labels.js`), every mark can be pressed (`taps.js`, `story.js`), nothing moves that should not (`still.js`, `pinch.js`), and every region opens with all its names (`regions.js`). `python3 tools/checks/serve.py &`, then `node tools/checks/all.js`, runs them all at 1440, 390 and 320 wide; each can also be run alone, here or against the public address. Run them after adding a place. `same.js` compares two versions of the globe frame by frame, for a tidy-up that must not change anything. They need Playwright with Chromium; the site itself does not.
+- Beside each `index.html` sit the few files with an address of their own: `og.jpg` or `og-3.jpg` (the 1200 × 630 share card; a changed card needs a new name), `apple-touch-icon.png` and, at each root, `favicon.ico`, `robots.txt`, `sitemap.xml` and `404.html`.
+
+A new story also needs an `<item>` in `travel/feed.xml`, with the day it was published. The field at the end of a story only writes an email in the reader's own mail app: there is no list on a server.
 
 A new page needs two lines: its address in `PAGES` in `functions/[[path]].js`, and a `<loc>` with a `<lastmod>` in `andreative/sitemap.xml`. Change the `<lastmod>`, and `dateModified` in the page, when its content changes. The Cloudflare builds publish only the front `index.html` files, so the Function serves the rest and answers unknown addresses with the 404 page.
 
@@ -84,7 +88,7 @@ Someone who never thinks about film should love this as a travel magazine. A cin
 
 **Elsewhere.** Some places are close in ways a map can't show. A card may offer one link to a distant relative, with a sentence saying why: Macau → Lisbon by tile and custard, Kyoto → Copenhagen by wood and restraint, Hong Kong → Bangkok by Wong Kar Wai. The tie can be architecture, migration, food, literature, design, café culture or film. Following it draws one faint arc and turns the globe. A stand-in is simply one kind of Elsewhere. One arc at a time, never a network.
 
-**Light and atmosphere.** Real sun position, a warm terminator, thin blue air and a little grain *(all exist)*. No borders, almost no stars, no lens flare or neon. Labels are HTML type, never drawn into the globe *(exists)*. The earth zooms: pinch, or scroll up over it. Nearby places gather into a numbered mark and part as you come closer. Cities without a story sit in `<ol id="saved">`: a dot and a name, never a link. Major cities only; suburbs belong to their city. A region that keeps one circle between its places has its own name and drawing beside it: the Riviera with Emilia-Romagna, Rhine-Main, Cologne with Düsseldorf, Shikoku and Sonoma County *(exists)*.
+**Light and atmosphere.** Real sun position, a warm terminator, thin blue air and a little grain *(all exist)*. No borders, almost no stars, no lens flare or neon. Labels are HTML type, never drawn into the globe *(exists)*. The earth zooms: pinch, or scroll up over it. One line along its lower edge says so, and goes once somebody has tried *(exists)*. Nearby places gather into a numbered mark and part as you come closer. Cities without a story sit in `<ol id="saved">`: a dot and a name, never a link. Major cities only; suburbs belong to their city. A region that keeps one circle between its places has its own name and drawing beside it: the Côte d’Azur, Emilia-Romagna, Around Paris, the Basque Coast, Andalusia, Rhine-Main, Cologne with Düsseldorf, Tokyo with Yokohama, Shikoku and Sonoma County *(exists)*.
 
 **Two lights.** **Live** is the real sun, and the default, because the opening line depends on it. **Composed** is lit by the editor for each issue, like a cover. A small toggle switches between them; inside a journey, the light follows the story's hour.
 
@@ -92,7 +96,9 @@ Someone who never thinks about film should love this as a travel magazine. A cin
 
 | Situation | What happens |
 |---|---|
-| No WebGL, software rendering, data saver | The cover still *(a plain version exists)* |
+| No WebGL, or a card too slow for it | The same globe, worked out on a plain canvas (`globe-soft-1.js`): it turns, zooms and finds every place *(exists)* |
+| Data saver | The cover still, until the globe is touched *(exists)* |
+| No script | The cover still *(a plain version exists)* |
 | Slow frames | Lower resolution first, then stills *(exists)* |
 | Reduced motion | Cuts instead of moves *(exists)* |
 | Phone | Smaller textures *(exists)*; the card becomes a bottom sheet |
