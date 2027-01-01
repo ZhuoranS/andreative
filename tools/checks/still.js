@@ -20,7 +20,7 @@ run(`still ${wh} ${names.join(', ')}`,async fail=>{
       const wheel=d=>sky.dispatchEvent(new WheelEvent('wheel',{deltaY:d,ctrlKey:true,clientX:W/2,clientY:H/2,bubbles:true,cancelable:true}));
       await watch('pinched',1500,(q,i)=>{if(i%4===0)wheel(q<.45?.55:-.7)});await watch('pinched',900);
       await watch('out',5000,()=>N.cam.R>1200&&wheel(4));await watch('out',1500);return R},name);
-    const saw=Object.values(r).reduce((k,q)=>k+q.frames,0);frames+=saw;if(saw<600)fail(`${name}: only ${saw} frames in 16 seconds; the machine was too busy to tell`);
+    const saw=Object.values(r).reduce((k,q)=>k+q.frames,0);frames+=saw;for(const [part,ms] of Object.entries({still:2500,pushed:4800,pinched:2400,out:6500}))if(r[part].frames<ms*.048)fail(`${name}, ${part}: only ${r[part].frames} frames in ${ms/1000} seconds; the machine was too busy to tell`); // four in five of those a screen shows; with fewer, two steps look like one leap
     for(const [part,q] of Object.entries(r)){const twice=Object.entries(q.blinks).filter(([,n])=>n>2).map(([id])=>id);
       console.log(`  ${wh} ${name}, ${part}: ${q.frames} frames, ${q.jumps.length} moves${q.most?` of up to ${q.most.toFixed(1)}px`:''}, ${Object.keys(q.blinks).length} came or went, ${q.drawings} drawings changed`);
       if(part==='out'){if(q.most>8)fail(`${name}, out: a name moved ${q.most.toFixed(1)}px in one frame`);continue}
