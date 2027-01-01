@@ -1,0 +1,36 @@
+/* The front page before anyone has touched it, and the other pages' links.
+   Names: both names beside the title are up, whole, and clear of the title, the + button and each other, in every way the earth can be drawn. Looked at ten times over a few seconds, in a new page each time.
+   Links (phones): each one that stands alone, and each name in the atlas, answers over 44 by 44 pixels. Links inside the small print of sources are only as tall as their lines and are not counted.
+   Space (phones): nowhere between two lines of text is there more than half a screen (or 240 pixels, on a low one) with nothing in it.
+   Dates: the days a story shows are those in its structured data.
+     node front.js http://localhost:8801 320x568 [live|soft|still|plain] [times]     live: WebGL. soft: painted without it. still: a still picture. plain: no script */
+const {chromium}=require('playwright'),[origin,wh,how='live',times='3']=process.argv.slice(2),[w,h]=wh.split('x').map(Number),phone=w<900;
+(async()=>{
+  const fails=[],fail=s=>{fails.push(s);if(fails.length<=12)console.log('  '+s)};let seen=0,links=0,least=99;
+  const browser=await chromium.launch({args:how==='live'?['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']:['--disable-gpu','--disable-software-rasterizer']});
+  const open=async(path,dark)=>{const c=await browser.newContext({viewport:{width:w,height:h},hasTouch:phone,isMobile:phone,javaScriptEnabled:how!=='plain',colorScheme:dark?'dark':'light'}),p=await c.newPage();p.on('pageerror',e=>fail('error on the page: '+e.message));
+    await p.route(how==='still'?/insights|globe-soft/:/insights/,r=>r.abort());await p.goto(origin+path+(how==='live'?'?globe=live':''));return p};
+  for(let i=0;i<+times;i++){
+    const p=await open('/travel/',i%2===1);if(how!=='plain')await p.waitForFunction(()=>[...document.querySelectorAll('.pins .tale-pin')].some(e=>!e.hidden&&e.style.transform),null,{timeout:30000});await p.waitForTimeout(how==='plain'?600:3500);
+    for(let j=0;j<(how==='plain'?1:10);j++){const bad=await p.evaluate(()=>{
+      const eff=e=>{let k=1;for(let x=e;x&&x!==document.documentElement;x=x.parentElement){const c=getComputedStyle(x);if(c.display==='none'||x===e&&c.visibility==='hidden')return 0;k*=+c.opacity;const f=/opacity\(([\d.]+)\)/.exec(c.filter);if(f)k*=+f[1]}return k};
+      const out=[],box=e=>{const g=document.createRange();g.selectNodeContents(e);const q=[...g.getClientRects()].filter(r=>r.width>1);return {a:Math.min(...q.map(r=>r.left)),b:Math.max(...q.map(r=>r.right)),t:Math.min(...q.map(r=>r.top)),u:Math.max(...q.map(r=>r.bottom))}},hit=(p,q)=>p.a<q.b&&q.a<p.b&&p.t<q.u&&q.t<p.u;
+      const up=[...document.querySelectorAll('.pins .pin>span:first-child,.prints .pin>span:first-child')].filter(s=>eff(s)>.95&&box(s).b-box(s).a>30),names=up.map(s=>[s.textContent.trim(),box(s)]);
+      for(const n of ['Pearl River Delta','Doha'])if(!names.some(([t])=>t.startsWith(n)))out.push(n+' has no name');
+      const words=[...document.querySelectorAll('.opening h1,.strap,.opening nav a')].map(e=>[e.textContent.trim(),box(e)]),lens=document.querySelector('.lens');if(lens&&!lens.hidden&&eff(lens)>.1){const r=lens.getBoundingClientRect();words.push(['the + button',{a:r.left,b:r.right,t:r.top,u:r.bottom}])}
+      if(innerWidth<900)for(const [t,b] of names)for(const [o,q] of words)if(hit(b,q))out.push(`${t} touches ${o}`);
+      names.forEach(([t,b],i)=>{if(b.a<0||b.b>innerWidth)out.push(t+' is cut off');for(const [o,q] of names.slice(i+1))if(hit(b,q))out.push(`${t} touches ${o}`)});return out});
+      seen++;for(const b of bad)fail(`load ${i+1}, look ${j+1}: ${b}`);await p.waitForTimeout(how==='plain'?0:150)}
+    await p.context().close()}
+  if(phone)for(const path of ['/travel/','/travel/thirteen-hours/','/about/']){const p=await open(path);await p.waitForTimeout(3000);
+    const r=await p.evaluate(async ([path,plain])=>{document.documentElement.style.scrollBehavior='auto';const small=[],rest=()=>plain?0:new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));let n=0,least=999;
+      for(let y=0,H=document.documentElement.scrollHeight;y<H;y+=innerHeight){scrollTo(0,y);await rest()}
+      for(const e of document.querySelectorAll('a[href],button,input')){if(e.closest('.pins,.prints,.skip,[hidden],[aria-hidden=true],.from,.cred,.src')||!e.getClientRects().length)continue;const fixed=!!e.closest('.bar');scrollTo(0,fixed?innerHeight*3:e.getBoundingClientRect().top+scrollY-innerHeight*.45);await rest();
+        const q=e.getClientRects()[0],cx=q.left+q.width/2,cy=q.top+q.height/2,own=(x,y)=>{const t=document.elementFromPoint(x,y);return !!t&&(t===e||e.contains(t))};if(!own(cx,cy))continue; // hidden, or beside the screen in a strip
+        let l=0,r=0,u=0,d=0;while(r<400&&own(cx+r+.5,cy))r+=.5;while(l<400&&own(cx-l-.5,cy))l+=.5;while(d<400&&own(cx,cy+d+.5))d+=.5;while(u<400&&own(cx,cy-u-.5))u+=.5;const a=l+r+.5,b=u+d+.5;if(q.right>innerWidth||q.left<0)continue;n++;least=Math.min(least,a,b);if(a<43.5||b<43.5)small.push(`${(e.getAttribute('aria-label')||e.textContent).trim().slice(0,30)} answers over ${a} by ${b}`)}
+      const B=[];if(path==='/travel/'){scrollTo(0,0);await rest();const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);for(let t;t=w.nextNode();){const e=t.parentElement;if(!t.data.trim()||e.closest('script,style,.sky,.prints,#key,#home,.skip,.pins')||getComputedStyle(e).visibility==='hidden')continue;const g=document.createRange();g.selectNodeContents(t);for(const q of g.getClientRects())if(q.height>3&&q.width>3)B.push([q.top+scrollY,q.bottom+scrollY,t.data.trim().slice(0,24)])}for(const e of document.querySelectorAll('main img')){const q=e.getBoundingClientRect();if(q.height>8)B.push([q.top+scrollY,q.bottom+scrollY,'a picture'])}}
+      B.sort((a,b)=>a[0]-b[0]);const gaps=[];let end=0,last='the top';for(const [a,b,t] of B){if(a-end>Math.max(240,innerHeight*.5))gaps.push(`${Math.round(a-end)} empty pixels between “${last}” and “${t}”`);if(b>end){end=b;last=t}}return {small,n,least,gaps}},[path,how==='plain']);
+    const dates=await p.evaluate(()=>{const by=document.querySelector('.by'),j=[...document.querySelectorAll('script[type="application/ld+json"]')].map(e=>JSON.stringify(JSON.parse(e.textContent))).join(),of=k=>(new RegExp(`"${k}":"([\\d-]+)`).exec(j)||[])[1];return by&&{seen:[...by.querySelectorAll('time')].map(t=>t.dateTime).join(),said:[of('datePublished'),of('dateModified')].join(),shared:['published','modified'].map(k=>document.querySelector(`meta[property="article:${k}_time"]`)?.content.slice(0,10)).join()}});if(dates&&(dates.seen!==dates.said||dates.seen!==dates.shared))fail(`${path} shows the dates ${dates.seen}, and tells machines ${dates.said} and share cards ${dates.shared}`);
+    links+=r.n;least=Math.min(least,r.least);for(const s of r.small)fail(path+' '+s);if(how!=='plain')for(const s of r.gaps)fail(path+' '+s);await p.context().close()}
+  console.log(`  ${wh} ${how} ${JSON.stringify({loads:+times,looks:seen,links,least})}`);return [browser,fails.length];
+})().then(async([b,n])=>{console.log(`${n?'FAILED':'ok'}  front ${wh} ${how}${n?': '+n:''}`);await b.close();process.exit(n?1:0)},e=>{console.log('  stopped: '+e.message.slice(0,300)+'\nFAILED  front');process.exit(1)});

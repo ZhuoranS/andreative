@@ -1,12 +1,12 @@
 /* Every check, four at a time, in about an hour. Start a server first: python3 tools/checks/serve.py
-     node tools/checks/all.js [http://localhost:8801] [labels|taps|still|pinch|regions|story]... */
+     node tools/checks/all.js [http://localhost:8801] [front|labels|taps|still|pinch|regions|story]... */
 const {spawn}=require('child_process'),path=require('path'),[origin='http://localhost:8801',...only]=process.argv.slice(2);
 const jobs=[],add=(file,...args)=>{if(!only.length||only.includes(file))jobs.push([file,origin,...args])};
 const WIDE='1440x900',PHONE='390x844',SMALL='320x640',parts=n=>[...Array(n).keys()].map(i=>`${i}/${n}`),FAMED=['Côte d’Azur','Kansai','Peru'];
 for(const s of [PHONE,SMALL,WIDE]){
   for(const p of parts(2))for(const R of [9600,7300,5200,4200,3560])add('labels',s,R,p);for(const p of parts(4))add('labels',s,'700,1300,2000,2900',p);
   for(const p of parts(4))for(const R of [9600,5200,3560,'visit'])add('taps',s,R,p);for(const p of parts(8))add('taps',s,'far',p);
-  add('regions',s);for(const r of FAMED)add('still',s,r);
+  for(const how of ['live','soft','still','plain'])add('front',s,how);add('regions',s);for(const r of FAMED)add('still',s,r);
 }
 for(const s of [PHONE,SMALL]){add('story',s);for(const r of FAMED)add('pinch',s,r)}
 let failed=0,done=0;const all=jobs.length,start=Date.now();
