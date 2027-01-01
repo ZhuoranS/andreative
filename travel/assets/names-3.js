@@ -25,7 +25,7 @@ function plot1(low1,top,over){
       const T=c.T,L=c.line;c.A=Math.min(T.a,L?c.ex:0,0);c.B=Math.max(T.b,L?c.ex:0,0);c.C=Math.min(T.t,L?c.ey:0,0);c.D=Math.max(T.u,L?c.ey:0,0);c.id=[l,x,y,art?1:0,e].join();out.push(c)};
     add(0,0,0,0);add(1,0,0,3);add(2,0,0,9);add(3,0,0,10);
     if(lone&&out.some(c=>c.cost<200)&&!(over&&over.get(n)&&over.get(n).line)){const was=over&&over.get(n);if(was)for(const c of out)if(c.id===was.id&&c.cost<200)c.cost=-30;return out.sort((a,b)=>a.cost-b.cost)}
-    for(let y=-220;y<=220;y+=11)for(const l of [0,1]){for(const x of [7,16,27,40,55,72,92,115,140]){const d=Math.hypot(x+9,y);add(l,l?-x:x,y,14+d*.5+Math.abs(y)*.12)}
+    const far=tight&&TAP?286:220;for(let y=-far;y<=far;y+=11)for(const l of [0,1]){for(const x of [7,16,27,40,55,72,92,115,140]){const d=Math.hypot(x+9,y);add(l,l?-x:x,y,14+d*.5+Math.abs(y)*.12)}
       if(Math.abs(y)>=22&&!l)for(let k=0;k<=8;k++){const x=Math.round(-w-14+10+(w-10)*k/8);add(0,x,y,20+Math.abs(y)*.62+Math.abs(k-4)*.8,true);if(tight&&Math.abs(y)>=33)for(const e of [-24,24,-52,52])add(0,x,y,24+Math.abs(y)*.62+Math.abs(k-4)*.8+Math.abs(e)*.2,true,e)}} // among near neighbours a line may meet its name off the middle, or there is no way past their dots
     const was=over&&over.get(n);if(was)for(const c of out)if(c.id===was.id&&c.cost<200)c.cost=-30;return out.sort((a,b)=>a.cost-b.cost)};
   const near1=new Map(L.map(n=>[n,new Map(gone.get(n).map(({m,p})=>{const x=p.map(p=>p.x),y=p.map(p=>p.y),e=M+40;p.a=Math.min(...x)-e;p.b=Math.max(...x)+e;p.t=Math.min(...y)-e;p.u=Math.max(...y)+e;return [m,p]}))]));
@@ -44,9 +44,9 @@ function plot1(low1,top,over){
         for(const c of S.get(n)){if(c.cost>=p)break;let q=c.cost;for(let i=0;i<near.length;i++)if(clash(by[i],n,c,near[i],on[i])&&(q+=toll[i])>=p)break;if(q<p){p=q;pick=c}}
         if(!pick)continue;for(let i=0;i<near.length;i++)if(clash(by[i],n,pick,near[i],on[i])){const m=near[i];got.delete(m);heavy.set(m,(heavy.get(m)||0)+1);wait.push(m)}got.set(n,pick)}};
     const cost=L=>L.reduce((t,n)=>t+(got.get(n)?.cost??20000),0);let best=null;
-    for(let go=0;go<3&&!(best&&best.got.size===g.length);go++){got.clear();seat([...g].sort((a,b)=>S.get(a).length-S.get(b).length+(go?(rnd()-.5)*600:0)),new Set(g),g.length*40); // afresh, in another order, if anyone was left without
+    for(let go=0;go<6&&!(best&&g.every(n=>best.got.get(n)?.cost<4000));go++){got.clear();seat([...g].sort((a,b)=>S.get(a).length-S.get(b).length+(go?(rnd()-.5)*600:0)),new Set(g),g.length*40); // afresh, in another order, if anyone was left without, or off the screen; every other time those off the screen look as hard as those without
     /* Then somebody gets up, more often one who sits badly, with a few of the nearest, and they are seated again among the rest. That stands if it came out better. */
-    for(let t=0,since=0;g.length>1&&since<g.length*6+30&&t<g.length*45;t++){since++;const dear=[...g].sort((a,b)=>(got.get(b)?.cost??20000)-(got.get(a)?.cost??20000)),n=dear[Math.floor(rnd()*rnd()*rnd()*g.length)],none=!got.has(n),bad=none||got.get(n).cost>=390,up=[n,...[...about.get(n)].sort((a,b)=>far(n,a)-far(n,b)).slice(0,1+Math.floor(rnd()*(none?18:bad?11:5)))],was=new Map(up.map(m=>[m,got.get(m)])),old=cost(up);
+    for(let t=0,since=0;g.length>1&&since<g.length*6+30&&t<g.length*45;t++){since++;const dear=[...g].sort((a,b)=>(got.get(b)?.cost??20000)-(got.get(a)?.cost??20000)),n=dear[Math.floor(rnd()*rnd()*rnd()*g.length)],none=go%2?!(got.get(n)?.cost<4000):!got.has(n),bad=none||got.get(n).cost>=390,up=[n,...[...about.get(n)].sort((a,b)=>far(n,a)-far(n,b)).slice(0,1+Math.floor(rnd()*(none?18:bad?11:5)))],was=new Map(up.map(m=>[m,got.get(m)])),old=cost(up);
       if(old<=up.reduce((t,m)=>t+(S.get(m)[0]?.cost??20000),0))continue;for(const m of up)got.delete(m);seat([...up].sort(()=>rnd()-.5),new Set(up),up.length*(none?15:4));const now=cost(up);
       if(now<old-1)since=0;if(now>old)for(const [m,c] of was)c?got.set(m,c):got.delete(m)}
     const sum=cost(g);if(!best||sum<best.sum)best={sum,got:new Map(got)}}

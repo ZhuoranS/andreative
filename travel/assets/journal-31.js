@@ -167,10 +167,10 @@ if(home){ // every place, and whether there is anything to read about it
     out=[],route=charts.filter(c=>c.status==='upcoming'&&!c.reel).flatMap(c=>c.stops);
   for(const r of reels)for(const s of r.hours){const name=s.el.dataset.in||s.town;if(!out.some(o=>o.name===name))out.push({name,href:s.href})}
   const rest=leaves.filter(l=>!l.reel),soon=rest.filter(l=>route.some(s=>Math.acos(clamp(dot(s.v,l.v),-1,1))<.6*D)),only=rest.filter(l=>!soon.includes(l)),of=n=>n+(n===1?' place':' places'),
-    where=l=>{const la=Math.asin(l.v[2])/D,lo=Math.atan2(l.v[1],l.v[0])/D;return lo<-30?'North America and Hawaii':lo>60?'Asia':'Europe'},row=(k,count,...body)=>{const d=make('div','kind-of'),t=make('dt','',k),v=make('dd','');t.append(make('small','',count));v.append(...body);d.append(t,v);dl.append(d)},dl=make('dl');
+    where=l=>{const la=Math.asin(l.v[2])/D,lo=Math.atan2(l.v[1],l.v[0])/D;return lo<-30&&la<13?'South America':lo<-30?'North America and Hawaii':lo>60?'Asia':'Europe'},row=(k,count,...body)=>{const d=make('div','kind-of'),t=make('dt','',k),v=make('dd','');t.append(make('small','',count));v.append(...body);d.append(t,v);dl.append(d)},dl=make('dl');
   row('Published',of(out.length),make('p','',reels.length>1?'Each name opens its story.':`All in ${reels[0].title}.`),names(out));
   if(soon.length)row('Upcoming',of(soon.length),make('p','','One review, San Francisco to Doha to Hong Kong. Hong Kong is counted under Published.'),names1(soon,`Upcoming, ${of(soon.length)}`));
-  const by=[];for(const r of ['Europe','North America and Hawaii','Asia']){const l=only.filter(x=>where(x)===r);if(l.length)by.push(make('h4','',`${r}, ${l.length}`),names1(l,`${r}, ${of(l.length)}`))}
+  const by=[];for(const r of ['Europe','North America and Hawaii','South America','Asia']){const l=only.filter(x=>where(x)===r);if(l.length)by.push(make('h4','',`${r}, ${l.length}`),names1(l,`${r}, ${of(l.length)}`))}
   row('Map only',of(only.length),...by);
   box.append(h,make('p','sum',`${of(out.length+rest.length)} on the globe: ${out.length} published, ${soon.length} upcoming, ${only.length} map only.`),dl);const old=$('#places');if(old)old.remove();box.id='places';h.id='placesh';h.tabIndex=-1;box.setAttribute('aria-labelledby','placesh');reels[reels.length-1].box.after(box);
 }
@@ -249,6 +249,10 @@ function clearOf(n,R0){
     if(spots.some(b=>!near.some(m=>m.x+m.g>b[0]&&m.x-m.g<b[1]&&m.y+m.g>b[2]&&m.y-m.g<b[3])))return R}
   return R0;
 }
+/* A region may be so wide (Peru on a phone) that not all of it is on the screen from where regions open. It opens from further off, then, and round its own middle; and there is room for its drawings (airy). */
+function wideAt(n){
+  const o=n.m,p=all1(n).map(l=>away(o,l.v,1)),[x0,x1,y0,y1]=['x','y'].flatMap(k=>[Math.min(...p.map(q=>q[k])),Math.max(...p.map(q=>q[k]))]),R=Math.min((W-100)/(x1-x0),(H-330)/(y1-y0));if(R>=LEVEL)return 0;
+  const l=Math.hypot(o[0],o[1]),x=(x0+x1)/2,y=-(y0+y1)/2,m=[o[0]-o[1]/l*x-o[2]*o[0]/l*y,o[1]+o[0]/l*x-o[2]*o[1]/l*y,o[2]+l*y],h=Math.hypot(...m);n.m=m.map(k=>k/h);return R}
 const all1=n=>n.kids.length?n.kids.flatMap(all1):[n];
 let sought=null,shutAt=0; // the region gone to last; when a circle last closed to make room
 function visit(n){ // a group opens up; a lone place is brought to the middle
@@ -256,7 +260,8 @@ function visit(n){ // a group opens up; a lone place is brought to the middle
   for(const m of nodes)m.shut=null;
   chosen=n.kids.length?null:n;
   if((n.whole||n.fan||n.one)&&!(plans&&plans.fit===fitNow()))owing=n;else owing=null; // gone to again, nearer, as soon as the places for the names are known
-  const R=n.whole?fits(all1(n),n.v):n.kids.length?Math.max(opens(n.h/1.3),(n.tight||0)*1.04,TAP?Math.min(n.clear*1.04,MOST):0):n.fan||n.one?Math.max(fits(n.one?leaves.filter(l=>l.one===n.one):n.fan,n.v),n.fan?MOST:0):clearOf(n,Math.max(alone(n),z>1.02?cam.R:0)),b=cam.R/z;zT=clamp(n.whole&&!owing?R/b:Math.max(R/b,n.kids.length?z*1.35:z),1,zMax());const m=n.v;fly={la:Math.asin(m[2])/D,lo:Math.atan2(m[1],m[0])/D,v:m};hold=null;homing=false;zoomY=scrollY;drag.vx=drag.vy=0;wake();
+  const big=n.whole&&n.tight;if(big)owing=null;
+  const R=big?n.tight/.9:n.whole?fits(all1(n),n.v):n.kids.length?Math.max(opens(n.h/1.3),(n.tight||0)*1.04,TAP?Math.min(n.clear*1.04,MOST):0):n.fan||n.one?Math.max(fits(n.one?leaves.filter(l=>l.one===n.one):n.fan,n.v),n.fan?MOST:0):clearOf(n,Math.max(alone(n),z>1.02?cam.R:0)),b=cam.R/z;zT=clamp(n.whole&&!owing?R/b:Math.max(R/b,n.kids.length?z*1.35:z),1,zMax());const m=big?n.m:n.v;fly={la:Math.asin(m[2])/D,lo:Math.atan2(m[1],m[0])/D,v:m};hold=null;homing=false;zoomY=scrollY;drag.vx=drag.vy=0;wake();
   if(n.name||n.kids.length>1){clearTimeout(telling);going={n,at:performance.now(),said:n.kids.length?`${n.soon?n.name+' and its neighbours':n.name||n.n+' places'}, closer.`:`${n.name}, ${n.mark?n.mark.toLowerCase():'map only'}. In the middle of the globe.`}} // said once it is so: see arrived
 }
 
@@ -272,7 +277,7 @@ function measure(){
   wide=W>=900;land=across.matches;
   hero=land?{x:W*.785,y:H*.385,R:Math.min(H*.36,W*.215)}:H<=640?{x:W*.5,y:H*.29,R:Math.min(W*.56,H*.235)}:{x:W*.5,y:H*.285,R:Math.min(W*.58,H*.245)};
   rack=wide?{x:W*.74,y:H*.33,R:Math.min(H*.35,W*.23)}:{x:W*.7,y:H*.19,R:Math.min(W*.44,H*.2)};
-  const box=wide?Math.min(W*.4,H*.78):Math.min(W*.8,H*.36);near={x:wide?W*.735:W*.5,y:wide?H*.49:H*.24,R:box/(1.32*D)};wideR=box*(wide?.54:.5);for(const n of [...leaves,...regs])n.w=0;
+  const box=wide?Math.min(W*.4,H*.78):Math.min(W*.8,H*.36);near={x:wide?W*.735:W*.5,y:wide?H*.49:H*.24,R:box/(1.32*D)};wideR=box*(wide?.54:.5);for(const n of [...leaves,...regs])n.w=0;if(home&&TAP)for(const n of regs)if(n.whole){const R=wideAt(n)*.9,all=n=>{n.airy=R>0;if(n.kids.length){n.tight=R;n.kids.forEach(all)}};all(n)}
     if(home){const s=globe.getBoundingClientRect();words=WORDS.flatMap(([sel,k])=>$$(sel).map(e=>{const g=document.createRange();g.selectNodeContents(e);const b=(e.matches('.peek,.strip35 li')?e:g).getBoundingClientRect();return {k,a:b.left-s.left,b:b.right-s.left,t:b.top-s.top,u:b.bottom-s.top}})).filter(b=>b.b>b.a&&b.u>b.t);
     if(!wide){const at=e=>e.getBoundingClientRect(),solid=(t,u)=>words.push({k:0,solid:true,a:-999,b:9999,t:t-s.top,u:u-s.top}),i=at(intro),pl=$('#places');solid(i.top+H*.38,i.bottom+24);if(pl)solid(at($('#shelfh')).top-64,at(pl).bottom+48);for(const c of $$('.can.mapped'))solid(at(c).top+H*.38,at(c).bottom)}} // on a narrow screen the page itself is black from here on
 
@@ -399,7 +404,7 @@ function ahead(){if(!home||!SK||!window.Worker||document.fonts?.status==='loadin
   try{if(!desk){desk=new Worker('/travel/assets/names-3.js');desk.onmessage=({data:{fit,sets}})=>{if(fit!==fitNow())return;plan=null;plans=Object.assign(sets.map(S=>new Map(leaves.flatMap((n,i)=>S[i]?[[n,S[i]]]:[]))),{fit,w:W,frame:frame()});if(owing&&zT>1.02&&cam.R<MOST*1.2&&dot(cam.F,owing.v)>.9998)visit(owing);owing=null;wake()}}
     for(const n of leaves)n.w=0;desk.postMessage({fit,W,H,TAP,LEVEL,HALF,RMAX,frame:frame(),L:leaves.map(n=>({v:n.v,name:n.name,kind:n.kind,sub:!!n.sub,one:n.one,drawn:!!n.drawn,w:wide1(n),art:artOf(n.name,1),fan:n.fan&&n.fan.map(m=>leaves.indexOf(m))}))})}catch(e){}}
 /* How near to go for a region: as near as all its names are still on the screen, with the place it stands on in the middle. */
-function fits(L,m){if(!SK||!plans||plans.fit!==fitNow())return MOST;const P=plans;for(let R=RMAX;R>LEVEL*1.02;R*=.96){const Q=P[R>HALF?0:1];if(R<HALF*1.04&&R>HALF*.94)continue;if(L.every(n=>{const c=Q.get(n),p=away(m,n.v,R);return c&&Math.abs(p.x)<W/2-40&&(!TAP||p.y>96-H/2&&p.y<P.frame.u-22)&&inside({a:p.x+c.a,b:p.x+c.b,t:p.y+c.t,u:p.y+c.u},P.frame)}))return R}return MOST}
+function fits(L,m){if(!SK||!plans||plans.fit!==fitNow())return MOST;const P=plans;for(let R=RMAX;R>LEVEL*1.02;R*=.96){const Q=P[R>HALF?0:1];if(R<HALF*1.04&&R>HALF*.94)continue;if(L.every(n=>{const c=Q.get(n),p=away(m,n.v,R);return c&&Math.abs(p.x)<W/2-40&&p.y>96-H/2&&p.y<P.frame.u-22&&inside({a:p.x+c.a,b:p.x+c.b,t:p.y+c.t,u:p.y+c.u},P.frame)}))return R}return MOST}
 function chart(){
   const now=performance.now(),dt=Math.min(60,now-drawn),q=calm.matches||now-drawn>400?1:1-Math.exp(-dt/110),a=room(cam.R);drawn=now;let moving=false;
   const taken=[];const near=ease((cam.R-1250)/350);for(const r of reels){const parts=roots.some(n=>n.reel===r);const [px,py]=spotAt(r.pin),o=(parts?1-near:1)*(zi>0?mix(1,clamp((py-60)/22)*(px>0&&px<W&&py<H?1:0),Math.min(1,zi*4)):1)*clamp((dot(cam.F,r.v)-.15)/.14),k=clearOfWords({a:px-10,b:px+10,t:py-10,u:py+10}),mine=r.pin===document.activeElement;r.pin.style.opacity=o<1?o:'';veil(r.pin,mine?1:k);r.pin.style.pointerEvents=o*k<.5?'none':'';r.pin.style.visibility=o*k<.02&&!mine?'hidden':'';r.off=o*k<.5;r.k=o*k;const hush=r.off&&!mine;if(r.pin.hush!==hush){r.pin.hush=hush;if(hush)r.pin.setAttribute('aria-hidden','true');else r.pin.removeAttribute('aria-hidden')}}
@@ -464,7 +469,7 @@ function chart(){
         if(!top||cost<top.cost)top={cost,hit,set,s}}
       return top};
     const seat=()=>f.reduce((m,n,i)=>m|(n.fanned.side?1<<i:0),0),arrange=(search,best0)=>{let best=null;const was=seat();
-    for(const plain of search?[0,1,2].slice(best0?F.plain:wide?0:1):[F.plain]){for(let m=search?0:was;m<=(search?full:was);m++){const l=column(m,1,plain,search),r=column(full^m,0,plain,search),set=[...l.set,...r.set];let cost=l.cost+r.cost+plain*50;
+    for(const plain of search?[0,1,2].slice(best0?F.plain:wide||f.every(n=>n.airy)?0:1):[F.plain]){for(let m=search?0:was;m<=(search?full:was);m++){const l=column(m,1,plain,search),r=column(full^m,0,plain,search),set=[...l.set,...r.set];let cost=l.cost+r.cost+plain*50;
         if(search)f.forEach((n,i)=>{if(n.fanned.side!=null&&n.fanned.side!==(m>>i&1))cost+=n.named?45:12});
         for(const a of l.set)for(const b of r.set)if(b.n.x<a.n.x-.5)cost+=25+2*(a.n.x-b.n.x); // west to the left
         if(!best||cost<best.cost)best={cost,m,set,plain,hit:l.hit+r.hit,shift:[r.s,l.s]}}
@@ -509,6 +514,7 @@ function chart(){
     const old=n.side||0,rbox=(l,art)=>{const w=wide1(n)+(art?art.p:0),h=Math.max(10,art?art.h/2+1:0);const c=clamp(n.x-w/2-3,5,Math.max(5,W-11-w)),X=clamp(n.x,0,W)===n.x?c:n.x-w/2-3;return l>1?{a:X,b:X+w+6,dx:X-(n.x-w/2-3),t:l===2?n.y+19:n.y-19-2*h,u:l===2?n.y+19+2*h:n.y-19,m:n}:{a:l?n.x-w-21:n.x+17,b:l?n.x-17:n.x+w+21,t:n.y-h,u:n.y+h,m:n}};
     let yes=null;if(n.s>.6&&n.o>(n.named?.9:.94)&&!n.open&&may(n))for(const art of n.named&&!s.k&&!quiet?[null]:[artOf(n.name,1),null]){if(yes)break;for(const l of hop(n)&&!n.named?[old,0,1,2,3]:[old])if(!bumps(n,rbox(l,art),n.named?l===old&&(!art||s.k)?0:6:quiet&&n.whole?1:8)){yes={l,art,b:rbox(l,art)};break}}
     if(!yes&&n.soon&&n.s>.6&&n.o>.5&&!n.open){const over=l=>{const b=rbox(l,null);return out.some(m=>m!==n&&m.kids.length&&m.s>.5&&m.x+15>b.a&&m.x-15<b.b&&m.y+14>b.t&&m.y-14<b.u)},T=[old,0,1,2,3].map((l,i)=>[bumps(n,rbox(l,null),0)+(i?.5:0)+(over(l)?4:0),l]).sort((a,b)=>a[0]-b[0]),l=hop(n)||T[0][0]<9&&(over(old)||bumps(n,rbox(old,null),0)>=9)?T[0][1]:old;if(!over(l))yes={l,art:null,b:rbox(l,null)}} // its name keeps off the other circles; where no side is clear of them the gold circle stands alone
+    if(n.x<0||n.x>W)yes=null; // with its circle off the screen, no name either
     if(yes&&!n.soon&&!hold1(n)){taken.push(yes.b);yes=null}
     if(yes){if(yes.l!==old){hopped(n);if(n.named)again1(s)}n.side=yes.l;s.style.setProperty('--x',(yes.b.dx||0).toFixed(1)+'px');taken.push(n.took=yes.b);['l','d','u'].forEach((c,i)=>n.el.classList.toggle(c,yes.l===i+1))}
     call(n,!!yes);sketch(s,n.name,yes&&yes.art?1:0)}};
@@ -540,16 +546,16 @@ function chart(){
   for(const n of crowded){const e=n.el,s=e.firstElementChild,was=n.arm,side=was.out-1;let best=null;
     const free=(b,s=1)=>!bumps(n,b,s)&&!along(n).some(p=>taken.some(o=>o.n!==n&&o.a<p.b&&p.a<o.b&&o.t<p.u&&p.t<o.u));
     
-    if(was.out){for(const big of wide&&s.k?[1,0]:[0]){const b=box(n,side,big?artOf(n.name,1):null);if(free(b)){best={cost:0,l:side,fx:was.x,y:was.y,b,big};break}}}
+    if(was.out){for(const big of (wide||n.airy)&&s.k?[1,0]:[0]){const b=box(n,side,big?artOf(n.name,1):null);if(free(b)){best={cost:0,l:side,fx:was.x,y:was.y,b,big};break}}}
     if(!best&&!n.named&&hop(n)&&(was.out||quiet||now-(n.past.tried||0)>WAIT.line)){n.past.tried=now;hopped(n);
-    for(const big of wide?[1,0]:[0]){for(const l of [0,1])for(const x of [8,22,38,56])for(const y of [0,14,20,27,35,44,54,-14,-20,-27,-35,-44,-54]){
+    for(const big of wide||n.airy?[1,0]:[0]){for(const l of [0,1])for(const x of [8,22,38,56])for(const y of [0,14,20,27,35,44,54,-14,-20,-27,-35,-44,-54]){
         const fx=l?-x:x,cost=Math.hypot(x,y)-0;if(best&&cost>=best.cost)continue;n.arm={out:l+1,x:fx,y,ex:fx+(l?-9:9),ey:y};const b=box(n,l,big?artOf(n.name,1):null);
         if(free(b,quiet?1:6))best={cost,l,fx,y,b,big}}if(best)break}}
     n.arm=was;const yes=!!best&&hold1(n);if(yes){n.side=best.l;setOut(n,best.l,best.fx,best.y);e.classList.toggle('l',best.l===1);e.classList.toggle('d',false);e.classList.toggle('u',false);taken.push(n.took=best.b,...along(n))}else rest1(n);
     call(n,yes);if(!yes)sketch(s,n.name,0)}}
   let turning=leaves.some(n=>n.swap);const rank=n=>n===over?0:n.kind==='published'?1:n.kind==='upcoming'?2:n.kind==='lived'?3:4;
   for(const n of level?[]:leaves.filter(n=>n.o&&n.named&&n!==lead&&!n.fan).sort((a,b)=>rank(a)-rank(b))){
-    const s=n.el.firstElementChild,art=wide&&artOf(n.name,1);let yes=false;
+    const s=n.el.firstElementChild,art=(wide||n.airy)&&artOf(n.name,1);let yes=false;
     if(art&&(s.k||quiet)){const b=box(n,n.side,art);if(!bumps(n,b,s.k?0:8)){yes=true;taken[taken.indexOf(n.took)]=n.took=b}
       else if(quiet&&n.kind==='saved'&&!n.arm.out&&n.side<2&&n.past.turned!==at&&!turning){const c=box(n,1-n.side,art);if(!bumps(n,c,8)){n.past.turned=at;n.swap={l:1-n.side,at:now,b:c};turning=moving=true}}}
     sketch(s,n.name,yes?1:0);
@@ -810,7 +816,7 @@ if(!home&&TAP){ // on a story's map, too, a press goes to the town whose name is
 if(home){
   sky.addEventListener('pointerdown',e=>{press0=e.isPrimary?{x:e.clientX,y:e.clientY,ms:e.timeStamp}:null},true);
   sky.addEventListener('click',e=>{const m=e.target.closest('.mark,.tale-pin');if(!m||!e.detail)return;const b=sky.getBoundingClientRect(),P=TAP&&press0&&e.timeStamp-press0.ms<1200&&Math.hypot(e.clientX-press0.x,e.clientY-press0.y)<30?press0:e,X=(P===e?e.clientX:P.x)-b.left,Y=(P===e?e.clientY:P.y)-b.top;let best=m,d=1e9;const own=TAP&&claims().M.find(c=>c.box&&X>=c.box.a&&X<c.box.b&&Y>=c.box.t&&Y<c.box.u);const on=!TAP&&nodes.find(n=>{const q=n.o&&n.named&&n.el.querySelector(':scope>span')?.getBoundingClientRect();return q&&e.clientX>=q.left&&e.clientX<q.right&&e.clientY>=q.top&&e.clientY<q.bottom}); // a mouse on a name means that name, unless it is right on another's dot
-    if(own)best=own.el;else if(on&&!nodes.some(n=>n!==on&&n.o&&n.el.classList.contains('up')&&Math.hypot(n.x-X,n.y-Y)<6))best=on.el;else for(const n of nodes)if(n.el.classList.contains('up')&&n.o){const q=reach(n,X,Y);if(q<d){d=q;best=n.el}}
+    if(own)best=own.el;else if(on&&!nodes.some(n=>n!==on&&n.o&&n.el.classList.contains('up')&&Math.hypot(n.x-X,n.y-Y)<6)){best=on.el;d=0}else for(const n of nodes)if(n.el.classList.contains('up')&&n.o){const q=reach(n,X,Y);if(q<d){d=q;best=n.el}}
     if(!own)for(const r of reels)if(!r.pin.hidden&&!r.off){const [x,y]=spotAt(r.pin),q=TAP?Math.max(Math.abs(x-X),Math.abs(y-Y)):Math.hypot(x-X,y-Y);if(q<d){d=q;best=r.pin}}if(best!==m){e.preventDefault();e.stopPropagation();best.click()}},true);
   for(const g of [atlas,dpins]){g.addEventListener('pointerdown',e=>{lazy=e.button||!e.isPrimary||pinch?null:{x:e.clientX,y:e.clientY,id:e.pointerId}});g.addEventListener('dragstart',e=>e.preventDefault())}
   sky.addEventListener('pointermove',e=>{if(!lazy||pinch||e.pointerId!==lazy.id||Math.hypot(e.clientX-lazy.x,e.clientY-lazy.y)<8)return;lazy=null;grab(e)});for(const k of ['pointerup','pointercancel'])sky.addEventListener(k,()=>{lazy=null});
