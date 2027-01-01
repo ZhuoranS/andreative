@@ -97,6 +97,7 @@
   Suburbs, villages and airports belong to the city they are near, so they aren't listed.
   Where names compete for room, the higher one in the list wins.
   Where the middle of one such region is all but on top of the next, data-seat says which of its places the circle stands on.
+  data-drawn says that a place never goes without its drawing, not even on the narrowest phones, where a crowded one may; data-sketch, here or on a stop, that its drawing goes by another name in the sketches file.
   Places with the same data-one are gathered under one circle, however far in you are, until there is room for all of them. What it says is the name shown beside the circle, and its drawing goes by the same name in sketches-10.js: the Côte d’Azur, Emilia-Romagna, around Paris, the Basque Coast, Andalusia, Rhine-Main, Cologne with Düsseldorf, Tokyo with Yokohama, Kansai, Setouchi (Okayama, Kurashiki and the islands off them), Shikoku, and Sonoma with Santa Rosa.
 -->
 <ol id="saved" hidden>
@@ -133,10 +134,10 @@
 <li data-at="59.437,24.754">Tallinn</li>
 <li data-at="35.677,139.650" data-one="Tokyo &amp; Yokohama">Tokyo</li>
 <li data-at="35.444,139.638" data-one="Tokyo &amp; Yokohama">Yokohama</li>
-<li data-at="35.012,135.768" data-one="Kansai">Kyoto</li>
-<li data-at="34.694,135.502" data-one="Kansai" data-seat>Osaka</li>
-<li data-at="34.690,135.195" data-one="Kansai">Kobe</li>
-<li data-at="34.839,134.694" data-one="Kansai">Himeji</li>
+<li data-at="35.012,135.768" data-one="Kansai" data-drawn>Kyoto</li>
+<li data-at="34.694,135.502" data-one="Kansai" data-drawn data-seat>Osaka</li>
+<li data-at="34.690,135.195" data-one="Kansai" data-drawn>Kobe</li>
+<li data-at="34.839,134.694" data-one="Kansai" data-drawn>Himeji</li>
 <li data-at="35.181,136.906">Nagoya</li>
 <li data-at="36.146,137.252">Takayama</li>
 <li data-at="36.561,136.656">Kanazawa</li>
@@ -192,12 +193,12 @@
 <li data-at="47.377,8.541">Zurich</li>
 <li data-at="45.464,9.190">Milan</li>
 <li data-at="45.440,12.316">Venice</li>
-<li data-at="43.710,7.262" data-one="Côte d’Azur">Nice</li>
-<li data-at="43.688,7.333" data-one="Côte d’Azur">Saint-Jean-Cap-Ferrat</li>
-<li data-at="43.728,7.362" data-one="Côte d’Azur">Èze</li>
-<li data-at="43.775,7.500" data-one="Côte d’Azur">Menton</li>
-<li data-at="43.722,7.112" data-one="Côte d’Azur">Vence</li>
-<li data-at="43.551,7.013" data-one="Côte d’Azur">Cannes</li>
+<li data-at="43.710,7.262" data-one="Côte d’Azur" data-drawn>Nice</li>
+<li data-at="43.688,7.333" data-one="Côte d’Azur" data-drawn>Saint-Jean-Cap-Ferrat</li>
+<li data-at="43.728,7.362" data-one="Côte d’Azur" data-drawn>Èze</li>
+<li data-at="43.775,7.500" data-one="Côte d’Azur" data-drawn>Menton</li>
+<li data-at="43.722,7.112" data-one="Côte d’Azur" data-drawn>Vence</li>
+<li data-at="43.551,7.013" data-one="Côte d’Azur" data-drawn>Cannes</li>
 <li data-at="44.494,11.343" data-one="Emilia-Romagna">Bologna</li>
 <li data-at="44.838,11.619" data-one="Emilia-Romagna">Ferrara</li>
 <li data-at="44.418,12.199" data-one="Emilia-Romagna">Ravenna</li>
@@ -207,7 +208,7 @@
 <li data-at="23.129,113.264">Guangzhou</li>
 <li data-at="22.543,114.058">Shenzhen</li>
 <li data-at="22.199,113.544">Macau</li>
-<li data-at="22.022,113.706">Dong’ao Island</li>
+<li data-at="22.022,113.706" data-sketch="Dong’ao">Dong’ao Island</li>
 </ol>
 
 <!--
@@ -262,7 +263,7 @@
 </footer>
 <p id="key">Gold is published or upcoming. White is map only. A number counts the places there.</p>
 <button type="button" id="home">See the whole earth</button>
-<script src="/travel/assets/journal-29.js" defer onerror="document.documentElement.className=''"></script>
+<script src="/travel/assets/journal-30.js" defer onerror="document.documentElement.className=''"></script>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "06fce72a9640479abfa259f90d1cc21f"}'></script>
 </body>
 </html>
