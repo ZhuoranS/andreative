@@ -16,6 +16,7 @@ async function open(origin,path,[w,h],{calm=true,paint=false,touch=w<900,still=f
   const context=await browser.newContext({viewport:{width:w,height:h},reducedMotion:calm?'reduce':'no-preference',hasTouch:touch}),page=await context.newPage();
   page.errs=[];page.on('pageerror',e=>page.errs.push(e.message));
   await page.route(paint?/insights/:/insights|assets\/map\//,r=>r.abort());
+  if(still&&!real())await page.route(/globe-[^/]*\.webp/,r=>r.fulfill({contentType:'image/webp',body:Buffer.from('UklGRkAAAABXRUJQVlA4IDQAAAAQAwCdASpAACAAPm02l0ikIyIhJAgAgA2JaQAAH2A8tGAA/vT0P/dJ+p/ov+qqevv0AAAA','base64')})); // the pictures of an earth that is not painted: a speck will do
   if(!paint)await page.addInitScript(()=>{WebGL2RenderingContext.prototype.drawArrays=()=>{}});
   await page.addInitScript(()=>{ // how much of an element there is to see, with everything it is in
     window.eff=e=>{let k=1;for(let x=e;x&&x!==document.documentElement;x=x.parentElement){const c=getComputedStyle(x);if(c.display==='none'||x===e&&c.visibility==='hidden')return 0;k*=+c.opacity;const f=/opacity\(([\d.]+)\)/.exec(c.filter);if(f)k*=+f[1]}return k}});

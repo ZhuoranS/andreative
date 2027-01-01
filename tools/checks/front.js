@@ -4,15 +4,16 @@
    Space (phones): nowhere between two lines of text is there more than half a screen (or 240 pixels, on a low one) with nothing in it.
    Dates: the days a story shows are those in its structured data.
      node front.js http://localhost:8801 320x568 [live|soft|still|plain] [times]     live: WebGL. soft: painted without it. still: a still picture. plain: no script */
-const {chromium}=require('playwright'),{args:plain,finish,count,report}=require('./lib.js'),[origin,wh,how='live',times='3']=plain,[w,h]=wh.split('x').map(Number),phone=w<900;
+const {chromium}=require('playwright'),{args:plain,plansFor,finish,count,report}=require('./lib.js'),[origin,wh,how='live',times='3']=plain,[w,h]=wh.split('x').map(Number),phone=w<900;
 (async()=>{
   const fails=[],fail=s=>{fails.push(s);report.fails.push(s);if(fails.length<=12)console.log('  '+s)};let seen=0,links=0,least=99;
   const browser=await chromium.launch({args:how==='live'?['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']:['--disable-gpu','--disable-software-rasterizer']});
-  const open=async(path,dark,paint=true)=>{const c=await browser.newContext({viewport:{width:w,height:h},hasTouch:phone,isMobile:phone,javaScriptEnabled:how!=='plain',colorScheme:dark?'dark':'light'}),p=await c.newPage();p.on('pageerror',e=>fail('error on the page: '+e.message));
+  const open=async(path,dark,paint=true,own=false)=>{const c=await browser.newContext({viewport:{width:w,height:h},hasTouch:phone,isMobile:phone,javaScriptEnabled:how!=='plain',colorScheme:dark?'dark':'light'}),p=await c.newPage();p.on('pageerror',e=>fail('error on the page: '+e.message));
     if(!paint&&how==='live')await p.addInitScript(()=>{WebGL2RenderingContext.prototype.drawArrays=()=>{}}); // where only the links are measured the earth itself need not be painted
+    if(!own&&how!=='plain'&&path==='/travel/')await plansFor(p); // the first page is left to work out the spots for the names as it would for a reader; the others are handed them, as they show none of them
     await p.route(how==='still'?/insights|globe-soft/:/insights/,r=>r.abort());await p.goto(origin+path+(how==='live'?'?globe=live':''));return p};
   for(let i=0;i<+times;i++){
-    const p=await open('/travel/',i%2===1);if(how!=='plain')await p.waitForFunction(()=>[...document.querySelectorAll('.pins .tale-pin')].some(e=>!e.hidden&&e.style.transform),null,{timeout:30000});await p.waitForTimeout(how==='plain'?600:3500);
+    const p=await open('/travel/',i%2===1,true,i===0);if(how!=='plain')await p.waitForFunction(()=>[...document.querySelectorAll('.pins .tale-pin')].some(e=>!e.hidden&&e.style.transform),null,{timeout:30000});await p.waitForTimeout(how==='plain'?600:3500);
     for(let j=0;j<(how==='plain'?1:10);j++){const bad=await p.evaluate(()=>{
       const eff=e=>{let k=1;for(let x=e;x&&x!==document.documentElement;x=x.parentElement){const c=getComputedStyle(x);if(c.display==='none'||x===e&&c.visibility==='hidden')return 0;k*=+c.opacity;const f=/opacity\(([\d.]+)\)/.exec(c.filter);if(f)k*=+f[1]}return k};
       const out=[],box=e=>{const g=document.createRange();g.selectNodeContents(e);const q=[...g.getClientRects()].filter(r=>r.width>1);return {a:Math.min(...q.map(r=>r.left)),b:Math.max(...q.map(r=>r.right)),t:Math.min(...q.map(r=>r.top)),u:Math.max(...q.map(r=>r.bottom))}},hit=(p,q)=>p.a<q.b&&q.a<p.b&&p.t<q.u&&q.t<p.u;
