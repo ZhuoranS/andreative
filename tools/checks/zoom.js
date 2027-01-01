@@ -17,5 +17,5 @@ const {chromium}=require('playwright'),[origin,wh,how='soft',scheme='light',part
   await p.emulateMedia({reducedMotion:'reduce',colorScheme:scheme==='light'?'light':'dark'}); // the presses are made with the earth moving as it does for most people; to go to each place it may jump
   if(how!=='still'){const all=await p.evaluate(()=>__night.nodes.flatMap((n,i)=>!n.kids.length||n.whole?[[i,n.name]]:[]));
     for(let j=pi;j<all.length;j+=of){const [i,n]=all[j];await p.evaluate(i=>__night.visit(__night.nodes[i]),i);T.places++;const r=await settled(i=>{const all=n=>n.kids.length?n.kids.flatMap(all):[n],L=all(__night.nodes[i]),no=L.filter(l=>!up(l.el)).map(l=>l.name);return {ok:!no.length,no}},i,10);if(!r.ok)fail(`${n} opened: no name for ${r.no.join(', ')}`)}}
-  console.log(`  ${wh} ${how} ${JSON.stringify(T)}`);await b.close();return fails.length;
+  T.script=await p.evaluate(()=>document.querySelector('script[src*=journal]').src.split('/').pop());console.log(`  ${wh} ${how} ${JSON.stringify(T)}`);await b.close();return fails.length;
 })().then(n=>{console.log(`${n?'FAILED':'ok'}  ${name}${n?': '+n:''}`);process.exit(n?1:0)},e=>{console.log('  stopped: '+e.message.slice(0,300)+`\nFAILED  ${name}`);process.exit(1)});
