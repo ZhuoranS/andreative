@@ -19,6 +19,7 @@ const fixtures=at=>[
   ['a place opened without its name',J,hide('Lima'),['zoom','1440x900','soft','light',at('Lima','zoom')],/no name for .*Lima/],
   ['no name on the front page',J,add(`;setInterval(()=>{for(const e of document.querySelectorAll('.pins .pin>span:first-child'))if(/^Doha/.test(e.textContent))e.style.visibility='hidden'},50);`),['front','390x844','soft','1'],/Doha has no name/],
   ['a story’s towns out of reach',J,add(css('#pins .pin span{pointer-events:none}#pins .pin::before,#pins .pin::after{display:none!important}')),['story','390x844'],/stop \d+: /],
+  ['a crowd with no end to the thinking',J,swap('const EXACT=7,','const EXACT=30,'),['fans','1440x900','13'],/a frame of \d+ ms/,'new only'],
   ['a name that comes and goes for ever',J,swap('if(!roomLater(n,box(n,q)))continue;',''),['labels','1440x900','2900','1/4','--case=Espelette','--lead=3'],/did not come to rest/,'new only'],
 ];
 (async()=>{
