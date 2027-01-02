@@ -68,6 +68,7 @@ jobs:
       - name: all checks, nothing kept
         run: |
           python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &
+          mkdir -p "$RUNNER_TEMP/m"
           sleep 1; node tools/checks/all.js http://localhost:8801 --out=$RUNNER_TEMP/m/cold.json > $RUNNER_TEMP/cold.log 2>&1 || true; tail -40 $RUNNER_TEMP/cold.log
       - name: all checks, spots kept
         run: |
