@@ -437,8 +437,10 @@ function chart(){
   const taken=[];for(const r of reels){const G=roots.filter(n=>n.reel===r),parts=!!G.length,to=!parts?0:(L=>L.length>1?L.filter(n=>n.s>.5).length*2>L.length?1:0:ease((cam.R-1250)/350))(G.flatMap(all1));r.near??=to;r.near+=(to-r.near)*q;if(Math.abs(to-r.near)<.01)r.near=to;else moving=true; // a story's name stays until most of its places stand apart: a circle with a number in it would say less
     const near=r.near,[px,py]=spotAt(r.pin),o=(parts?1-near:1)*(zi>0?mix(1,clamp((py-60)/22)*(px>0&&px<W&&py<H?1:0),Math.min(1,zi*4)):1)*clamp((dot(cam.F,r.v)-.15)/.14),k=clearOfWords({a:px-10,b:px+10,t:py-10,u:py+10}),mine=r.pin===document.activeElement;r.pin.style.opacity=o<1?o:'';veil(r.pin,mine?1:k);r.pin.style.pointerEvents=o*k<.5?'none':'';r.pin.style.visibility=o*k<.02&&!mine?'hidden':'';r.off=o*k<.5;r.k=o*k;const hush=r.off&&!mine;if(r.pin.hush!==hush){r.pin.hush=hush;if(hush)r.pin.setAttribute('aria-hidden','true');else r.pin.removeAttribute('aria-hidden')}}
   /* A published story's name is never given up for being near something: it stands between the + button above it and the title below, and only goes when one of them would touch it. */
-  for(const r of reels)if(!r.pin.hidden&&!r.off){const [x,y]=spotAt(r.pin),s=r.pin.firstElementChild,w=s.offsetWidth,l0=r.pin.classList.contains('l'),at=l=>{const b=Place.storyBox(w,s.offsetTop,s.offsetHeight,l,x,y),to=airOf(b);return {b,to,l,k:b.a<4||b.b>W-4?0:clearOfWords({...b,t:b.t+to,u:b.u+to},6)}};
-    let p=at(l0);if(p.k<(r.flip?.98:.5)){const q=at(!l0);r.flip=q.k>.9;if(r.flip){p=q;r.pin.classList.toggle('l',q.l)}}else r.flip=false;const {b,to,l}=p; // the other side of its dot, if there is no room on this one
+  for(const r of reels)if(!r.pin.hidden&&!r.off){const [x,y]=spotAt(r.pin),s=r.pin.firstElementChild,w=s.offsetWidth,l0=+r.pin.classList.contains('l'),n={kind:'story',x,y,w,top:s.offsetTop,tall:s.offsetHeight},
+      seen=b=>{const to=airOf(b);return b.a<4||b.b>W-4?0:clearOfWords({...b,t:b.t+to,u:b.u+to},6)}, // how much of it there would be to see
+      best=Place.anchored(n,[{l:l0,enough:k=>k>=(r.flip?.98:.5)},{l:1-l0,enough:k=>k>.9}],{clear:(q,b)=>q.enough(seen(b))}),l=best?best.spot.l:l0,b=best?best.box:Place.fills(n,{l:l0}),to=airOf(b);
+    r.flip=l!==l0;if(r.flip)r.pin.classList.toggle('l',!!l); // the other side of its dot, if there is no room on this one
     r.dy??=to;r.dy+=(to-r.dy)*q;if(Math.abs(to-r.dy)<.3)r.dy=to;else moving=true;const d=r.dy.toFixed(1);if(s.dy!==d){s.dy=d;s.style.translate=`0 ${d}px`}
     veil(s,clearOfWords({...b,t:b.t+r.dy,u:b.u+r.dy},6));taken.push({a:x-16,b:x+16,t:y-16,u:y+16},{a:l?x-w-18:x+10,b:l?x-10:x+w+18,t:y-14+r.dy,u:y+32+r.dy})}
   if(zT>1.02){taken.push({a:W/2-105,b:W/2+105,t:H-76,u:H});taken.push(keyNow())}ahead();
@@ -471,7 +473,7 @@ function chart(){
   const lead=[held,chosen].find(n=>n&&n.o>.9&&n.s>.6),calmNow=!drag.on&&!pinch&&Math.abs(zT/z-1)<.01;
   const at=[cam.R.toFixed(1),...cam.F.map(f=>Math.round(f*cam.R*20)),W,H].join();if(at!==lastAt){lastAt=at;atRest=now}const quiet=calmNow&&now-atRest>WAIT.still&&now-wheelAt>WAIT.wheel;if(quiet)rested=now;else moving=true;
   const box=(n,l,art,d=0,x=0,y=0)=>Place.fills(n,{l,art,d,x,y}); // x,y: how far off, with a line
-  const low=home&&zT>1.02,bumps=(n,b,s)=>Place.bumps(taken,n,b,s,W,low); // the menu is in the way only near to
+  const low=home&&zT>1.02; // the menu is in the way only near to
   const room1={taken,W,low}; // what is in the way of a name that looks for a spot
   const setOut=(n,l,x,y,ex=Place.lineEnd(l,x),ey=y)=>{const key=[l,x.toFixed(1),y.toFixed(1),ex.toFixed(1),ey.toFixed(1)].join();n.arm={out:l+1,x,y,ex,ey,key}},
     putBack=n=>{if(n.arm.out)n.arm={out:0,x:0,y:0}},
@@ -581,15 +583,16 @@ function chart(){
     if(n.swap){moving=true;if(quiet&&n!==lead&&now-n.swap.at<WAIT.swap){taken.push(n.swap.b);call(n,false);draw1(n,0);continue}if(quiet)n.side=n.swap.l;n.swap=null}
     const {out}=n.arm,slack=out?10:n.named?0:8,soon=n.mark==='Upcoming',close=n===lead||soon&&n.o>.5&&n.s>.6||cam.R>(n.kind==='saved'?620:460)*(n.named?.96:1)&&n.s>.6&&n.o>(n.named?.9:.94);let art=n===lead?artOf(n.name,BIG):null,big=BIG;
     let l=n.side||0,yes=false,slid=0,wait=false,home1=false; // a name that is up does not move from one side to another in plain sight: it goes out, and comes up there
-    if(n===lead){const t=[[l,n.pick?n.slid||0:0],[0,0],[1,0],[2,0],[3,0],[3,1],[3,-1],[2,1],[2,-1]].flatMap(([q,d])=>[BIG,1].map(k=>[bumps(n,box(n,q,artOf(n.name,k),d),0)+(k===1?.5:0)+(d?.1:0)+(beside(n,q)?.3:0),q,d,k])).sort((a,b)=>a[0]-b[0]);
+    if(n===lead){const c=n.pick,spots=[[l,c?n.slid||0:0],[0,0],[1,0],[2,0],[3,0],[3,1],[3,-1],[2,1],[2,-1]].flatMap(([l,d])=>[BIG,1].map(k=>({l,d,k,art:artOf(n.name,k),own:!!c&&l===c.l&&d===c.d&&k===c.k,more:(k===1?.5:0)+(d?.1:0)+(beside(n,l)?.3:0)})));
       // while the earth moves it stays where it is, unless that is off the screen or has been in the way for a while; at rest it takes the best place there is
-      const c=n.pick,kept=c&&!quiet&&t.find(o=>o[1]===c.l&&o[2]===c.d&&o[3]===c.k),q=kept&&kept[0]<9&&(now-c.at<WAIT.pick||kept[0]<1.7)?kept:t[0];if(!c||q[1]!==c.l||q[2]!==c.d||q[3]!==c.k)n.pick={l:q[1],d:q[2],k:q[3],at:now};
-      l=q[1];slid=q[2];big=q[3];art=artOf(n.name,big);yes=true}
+      const q=Place.anchored(n,spots,room1,own=>!quiet&&own<9&&(now-c.at<WAIT.pick||own<1.7)).spot;if(!q.own)n.pick={l:q.l,d:q.d,k:q.k,at:now};
+      l=q.l;slid=q.d;big=q.k;art=q.art;yes=true}
     else if(close&&may(n)){const back=n.named&&!!out, // it has a line, and may go back beside its dot
         sides=out&&cam.R>ALL*.8&&!(quiet&&fans.every(F=>!F.shift||F.past.still===at))?[]:n.named?out?quiet&&hop(n)?[0,1,2]:[]:[l]:hop(n)?n.reel?[l,0,1,2,3]:[l,0,1,2]:out?[]:[l];
       let spots=sides.map(q=>({l:q,need:q===l||quiet?slack:Math.max(6,slack)}));if(back)spots=spots.filter(q=>roomLater(n,Place.fills(n,q)));
       const q=Place.anchored(n,spots,room1);if(q&&back)home1=true;else if(q&&!hold1(n)){wait=true;taken.push(q.box)}else if(q){if(q.spot.l!==l||out)hopped(n);l=q.spot.l;yes=true}}
-    if(soon&&n!==lead&&close&&(!yes||wait)){const T=[[l,n.slid||0],[0,0],[1,0],[2,0],[3,0],[3,1],[2,1],[3,-1],[2,-1]].map(([q,d],i)=>[bumps(n,box(n,q,null,d),0)+(i?.5:0),q,d]).sort((a,b)=>a[0]-b[0]);const c=hop(n)||T[0][0]<9&&bumps(n,box(n,l,null,n.slid||0),0)>=1?T[0]:[0,l,n.slid||0];if(c[1]!==l||c[2]!==(n.slid||0))hopped(n);l=c[1];slid=c[2];yes=true;wait=false}
+    if(soon&&n!==lead&&close&&(!yes||wait)){const d0=n.slid||0,spots=[[l,d0],[0,0],[1,0],[2,0],[3,0],[3,1],[2,1],[3,-1],[2,-1]].map(([l,d],i)=>({l,d,art:null,own:!i,more:i?.5:0})),
+        q=Place.anchored(n,spots,room1,(own,best)=>!hop(n)&&!(best<9&&own>=1)).spot;if(q.l!==l||q.d!==d0)hopped(n);l=q.l;slid=q.d;yes=true;wait=false}
     if(home1){call(n,false);continue}
     if(n!==lead&&!yes&&!wait&&close&&may(n)&&cam.R>ALL*(out?.8:1)){crowded.push(n);continue}if(yes&&n.named&&(l!==(n.side||0)||out||slid!==(n.slid||0)))n.rise=true;putBack(n);
     if(yes){n.side=n.face=l;taken.push(n.took=box(n,l,art,slid));if(slid!==(n.slid||0)||slid){n.slid=slid;n.push=(n.took.dx||0)+'px'}}

@@ -40,17 +40,18 @@ const clearOfWords=(around,b,m=16)=>{let k=1;for(const o of around){const x=Math
 const airOf=(around,b,m=14)=>{let lo=-99,hi=99;for(const o of around){if(o.w<.5||o.a-b.b>=6||b.a-o.b>=6)continue;if(o.t+o.u<b.t+b.u)lo=Math.max(lo,o.u+m-b.t);else hi=Math.min(hi,o.t-m-b.u)}return clamp(lo>hi?(lo+hi)/2:clamp(0,lo,hi),-24,24)};
 
 /* ------------------------------------------------------------------ How a name gets its place: three ways. Each is told all it needs to know and says what is to be done; it changes nothing itself. */
-/* What a name fills in a certain spot: {l: the side, art: its drawing or none, d: how far pushed along, x,y: how far off, with a line}. W: how wide the screen is, for a region's. */
-const fills=(m,q,W)=>{const {art}=q;let b;if(m.kids&&m.kids.length)b=regionBox(m.w+(art?art.p:0),Math.max(10,art?art.h/2+1:0),q.l,m.x,m.y,W);
+/* What a name fills in a certain spot: {l: the side, art: its drawing or none, d: how far pushed along, x,y: how far off, with a line}. W: how wide the screen is, for a region's. The name of a story is measured as it is: {w,top,tall}. */
+const fills=(m,q,W)=>{const {art}=q;let b;if(m.kind==='story')b=storyBox(m.w,m.top,m.tall,q.l,m.x,m.y);else if(m.kids&&m.kids.length)b=regionBox(m.w+(art?art.p:0),Math.max(10,art?art.h/2+1:0),q.l,m.x,m.y,W);
   else{const e=extent(m.w,m.kind==='saved',m.sub,art),d=(q.d||0)*(e.w/2-20);b=nameBox(e,q.l,m.x,m.y,m.x+(q.x||0),m.y+(q.y||0),d);if(q.l>1)b.dx=d}b.m=m;return b};
 /* A, anchored. A name stands by its own dot, and there is a list of spots it could have there, the best first. R: what is taken already, and how wide it all is.
-   It gets the first with nothing in its way, or none. need: how far to keep off in that spot; ex,ey: where the line to it ends, which then has to be clear too.
+   It gets the first with nothing in its way, or none. need: how far to keep off in that spot; ex,ey: where the line to it ends, which then has to be clear too. Only the name of a story is asked
+   about in a way of its own, clear: it is never given up for being near something, so what counts is how much of it can be seen.
    One that has to stand somewhere comes with "stay": it gets the spot with the least in its way, "more" being held against it from the start; but it stays in its own, if it has one, when stay(what is in the way there,
    and in the best one) says so. The answer is the spot and what the name fills there. */
 const anchored=(m,spots,R,stay)=>{let top=null,own=null;
   for(const q of spots){const b=fills(m,q,R.W);
     if(stay){const c={spot:q,box:b,cost:bumps(R.taken,m,b,0,R.W,R.low)+(q.more||0)};if(!top||c.cost<top.cost)top=c;if(q.own&&!own)own=c}
-    else if(!meets(R.taken,m,b,q.need,R.W,R.low)&&(q.ex===undefined||!along(m.x,m.y,q.ex,q.ey,m).some(p=>R.taken.some(o=>o.n!==m&&over(o,p)))))return {spot:q,box:b}}
+    else if(R.clear?R.clear(q,b):!meets(R.taken,m,b,q.need,R.W,R.low)&&(q.ex===undefined||!along(m.x,m.y,q.ex,q.ey,m).some(p=>R.taken.some(o=>o.n!==m&&over(o,p)))))return {spot:q,box:b}}
   return own&&stay(own.cost,top.cost)?own:top};
 /* Every spot further off, with a line, the nearest first: for each of the drawings in turn. */
 const OFF=[0,1].flatMap(l=>[8,22,38,56].flatMap(x=>[0,14,20,27,35,44,54,-14,-20,-27,-35,-44,-54].map(y=>({l,x:l?-x:x,y,ex:lineEnd(l,l?-x:x),ey:y,far:Math.hypot(x,y)})))).sort((a,b)=>a.far-b.far);

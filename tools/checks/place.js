@@ -27,5 +27,7 @@ run('place',async fail=>{
       spots=still([{l:0,art:null,own:true},...[0,1,2,3].map(l=>({l,art:null,more:.5}))]),got=(r,stay)=>{let asked=null;const q=P.anchored(m,spots,r,(own,best)=>{asked=[own,best];return stay});return {l:q.spot.l,cost:q.cost,asked}};
     is('its own spot is free',got(R(),false),{l:0,cost:0,asked:[0,0]});is('its own is taken, and it may move',got(R(...block(0,2)),false),{l:1,cost:.5,asked:[2,.5]});is('its own is taken, and it stays',got(R(...block(0,2)),true),{l:0,cost:2,asked:[2,.5]});
     is('all are taken, and one the least',got(R(...block(0,3),...block(1,2),...block(2,1),...block(3,2)),false),{l:2,cost:1.5});is('a region is moved along to stay on the screen',P.fills(still({x:20,y:200,w:100,kids:[1]}),{l:2,art:null},400),{a:5,b:111})}
+  /* the name of a story: asked about in its own way */
+  {const m=still({kind:'story',x:100,y:100,w:80,top:-9,tall:30}),got=ok=>P.anchored(m,still([{l:0},{l:1}]),{clear:q=>ok.includes(q.l)})?.spot.l??null;is('a story, and what it fills',{one:got([0,1]),other:got([1]),none:got([]),...P.fills(m,{l:1})},{one:0,other:1,none:null,a:4,b:84,t:91,u:121})}
   count({answers:n});
 });
