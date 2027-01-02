@@ -1,11 +1,13 @@
 /* Two real fingers on a region, all the way in and all the way out. At the closest every one of its places that is on the screen has its name; on the way out
    it is one circle with others, and right out, where the page is as it opens and a circle gives way to the name of a story, none of its places stands by itself; and on no frame does a name that can be seen leave its place beside its dot.
      node pinch.js http://localhost:8801 390x844 "Côte d’Azur" Kansai */
-const {size,open,run,args,count}=require('./lib.js'),[origin,wh,...regions]=args;
+const {size,open,quick,wall,run,args,count}=require('./lib.js'),[origin,wh,...regions]=args;
 run(`pinch ${wh} ${regions.join(', ')}`,async fail=>{
-  const [w,h]=size(wh),page=await open(origin,'/travel/',[w,h],{calm:false,touch:true}),hand=await page.context().newCDPSession(page);
+  const [w,h]=size(wh),page=await open(origin,'/travel/',[w,h],{calm:false,touch:true}),reader=wall('pinch',[wh,...regions]),hand=await page.context().newCDPSession(page);
+  if(!reader)await quick(page);
   const fingers=(type,gap)=>hand.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[-1,1].map((k,id)=>({x:w/2+k*gap*.7,y:h/2+k*gap*.7,id}))});
-  const pinch=async(a,b)=>{await fingers('touchStart',a);for(let i=1;i<=30;i++){await fingers('touchMove',a+(b-a)*i/30);await page.waitForTimeout(24)}await fingers('touchEnd');await page.waitForTimeout(250);return page.evaluate(()=>Math.round(__night.cam.R))};
+  /* A hand takes a second and a half for it: by a reader's clock 24 ms of waiting for each of thirty steps, and about as much again until the browser has passed the step on; on our own clock that takes no time, and is waited for as well. */
+  const pinch=async(a,b)=>{await fingers('touchStart',a);for(let i=1;i<=30;i++){await fingers('touchMove',a+(b-a)*i/30);await page.waitForTimeout(reader?24:48)}await fingers('touchEnd');await page.waitForTimeout(250);return page.evaluate(()=>Math.round(__night.cam.R))};
   const seen=()=>page.evaluate(()=>__night.nodes.filter(n=>n.o>.5&&n.el.classList.contains('up')&&n.x>30&&n.x<innerWidth-30&&n.y>90&&n.y<innerHeight-90).map(n=>({group:n.kids.length,name:n.name||`(${n.n})`,named:!!n.named})));
   let frames=0;for(const region of regions){
     await page.evaluate(region=>{const N=__night,n=N.nodes.find(n=>n.name===region);N.visit({kids:[0],v:n.v,h:99,n:1});N.zT=1500/N.base},region);await page.waitForTimeout(3000);
