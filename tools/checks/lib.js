@@ -37,6 +37,16 @@ const CROWD=[23,8],crowded=async(page,N)=>{await page.route(/assets\/names-/,r=>
 const plansFor=async(page,how=opt.plans||'keep')=>{page.plans=await kept.install(page,how,page.context().browser().version());(report.logs??=[]).push(page.plans);return page.plans};
 /* Every place, from the page itself. */
 const places=page=>page.evaluate(()=>__night.nodes.filter(n=>!n.kids.length).map(n=>[n.name,[...n.v]]));
+/* The clock of clock.js, fades and all, for a page that is already up: from here on time passes only while the check waits (page.waitForTimeout), or while something it has put into the page does (during).
+   What the page has sent for comes by the real clock all the same, and a second here may be over sooner than a file is there: so first the earth drawn without WebGL (soft) has to have come, as it has on the real clock by then. Should it come just after
+   somebody has pressed the +, the flight to the nearest place is given up for what is under the middle then, which may be open sea: so it is for a reader too, when the file is late by just so much. */
+const quick=async(page,soft)=>{if(soft)await page.waitForSelector('#soft',{state:'attached',timeout:30000});await page.evaluate(()=>{if(window.__night?.tiles)__night.tiles.asked=true;const ask=window.fetch;window.fetch=(u,...a)=>/assets\/map\//.test(u.url||u)?Promise.reject(new TypeError('refused')):ask(u,...a)});
+  await page.evaluate(`(${clock})(true).then(c=>{window.sim=c})`);page.quick=true;page.waitForTimeout=ms=>page.evaluate(ms=>sim.run(ms),ms);return page};
+/* What is about movement, or about waiting for it, is seen once of each kind by a reader's clock as well, on the page as it is painted; and so are fans.js, which measures how long a frame takes, and pinch.js. front.js sees to its own: the first page of "live". */
+const WALL=['still 390x844 Kansai','zoom 390x844 soft light 0/4'],wall=(file,args)=>real()||['fans','pinch'].includes(file)||WALL.includes([file,...args].join(' '));
+/* The earth painted without WebGL takes the processor a whole frame's time, and nothing but the picture comes of it. Here it is left out, as it is with WebGL. */
+const unpainted=page=>page.route(/globe-soft-\d+\.js/,async r=>{const q=await r.fetch(),t=await q.text(),at='function rows(buf,w,h,k,cam,y0,y1){';if(t.split(at).length!==2)throw Error('globe-soft.js does not paint where it did: see unpainted in lib.js');await r.fulfill({response:q,body:t.replace(at,at+'return;')})});
+const during=(page,f,arg)=>page.quick?page.evaluate(`sim.during(()=>(${f})(${JSON.stringify(arg)}))`):page.evaluate(f,arg);
 /* Time passes, on whichever clock the page has. */
 const wait=(page,ms)=>page.still?page.evaluate(ms=>sim.run(ms),ms):page.waitForTimeout(ms);
 /* Brings a place to the middle with the earth R pixels in radius, and waits until nothing moves any more. */
@@ -58,4 +68,4 @@ const run=(name,check)=>{
   let why;check(fail).then(()=>fails.length,e=>{why=e.message.slice(0,300);console.log('  stopped: '+why);if(now.at)report.repro.push(again(now.at));return -1}).then(async n=>{finish(name,n,why);console.log(`${n?'FAILED':'ok'}  ${name}${n>0?`: ${n}`:''}`);await browser?.close();process.exit(n?1:0)});
 };
 const now={at:null}; // the case in hand, for when a check breaks down in the middle of it
-module.exports={again,size,open,places,goTo,settle,wait,run,args,opt,mine,record,count,plansFor,finish,report,now,crowded,CROWD};
+module.exports={again,size,open,quick,during,wall,unpainted,places,goTo,settle,wait,run,args,opt,mine,record,count,plansFor,finish,report,now,crowded,CROWD};

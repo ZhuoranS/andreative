@@ -2,11 +2,11 @@
    frame: a name that is up may not leave its place beside its dot, and, but for the way out, none may come and go more than once or change its drawing.
    On the way out the markers of regions slide to their places; no more than 8 pixels in a frame.
      node still.js http://localhost:8801 1440x900 "Côte d’Azur" Kansai */
-const {size,open,run,args,count}=require('./lib.js'),[origin,wh,...names]=args;
+const {size,open,quick,during,wall,run,args,count}=require('./lib.js'),[origin,wh,...names]=args;
 run(`still ${wh} ${names.join(', ')}`,async fail=>{
-  const page=await open(origin,'/travel/',size(wh),{calm:false});
+  const page=await open(origin,'/travel/',size(wh),{calm:false});if(!wall('still',[wh,...names]))await quick(page);
   let frames=0;for(const name of names){
-    const r=await page.evaluate(async name=>{
+    const r=await during(page,async name=>{
       const N=__night,W=innerWidth,H=innerHeight,nap=t=>new Promise(r=>setTimeout(r,t)),frame=()=>new Promise(r=>requestAnimationFrame(r)),sky=document.querySelector('.sky'),R={};
       const look=()=>new Map(N.nodes.filter(n=>n.o>0).map(n=>{const s=n.kids.length?n.tag:n.el.firstElementChild,d=n.el.getBoundingClientRect(),b=s&&n.named?s.getBoundingClientRect():null;return [n,{id:n.name||`(${n.n})`,named:n.named,k:s&&s.k,x:b&&b.left-d.left,y:b&&b.top-d.top,o:n.o,op:s?+getComputedStyle(s).opacity:0}]}));
       const watch=async(part,ms,act)=>{const out=R[part]??={frames:0,jumps:[],most:0,blinks:{},drawings:0};let a=look(),i=0;const t0=performance.now();

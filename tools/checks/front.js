@@ -3,17 +3,19 @@
    Links (phones): each one that stands alone, and each name in the atlas, answers over 44 by 44 pixels. Links inside the small print of sources are only as tall as their lines and are not counted.
    Space (phones): nowhere between two lines of text is there more than half a screen (or 240 pixels, on a low one) with nothing in it.
    Dates: the days a story shows are those in its structured data.
-     node front.js http://localhost:8801 320x568 [live|soft|still|plain] [times]     live: WebGL. soft: painted without it. still: a still picture. plain: no script */
-const {chromium}=require('playwright'),{args:plain,plansFor,finish,count,report}=require('./lib.js'),[origin,wh,how='live',times='3']=plain,[w,h]=wh.split('x').map(Number),phone=w<900;
+     node front.js http://localhost:8801 320x568 [live|soft|still|plain] [times]     live: WebGL, painted on the first page. soft: painted without it. still: a still picture. plain: no script */
+const {chromium}=require('playwright'),{args:plain,plansFor,finish,count,report,quick,wall}=require('./lib.js'),[origin,wh,how='live',times='3']=plain,[w,h]=wh.split('x').map(Number),phone=w<900,real=wall('front',plain.slice(1));
 (async()=>{
   const fails=[],fail=s=>{fails.push(s);report.fails.push(s);if(fails.length<=12)console.log('  '+s)};let seen=0,links=0,least=99;
   const browser=await chromium.launch({args:how==='live'?['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']:['--disable-gpu','--disable-software-rasterizer']});
-  const open=async(path,dark,paint=true,own=false)=>{const c=await browser.newContext({viewport:{width:w,height:h},hasTouch:phone,isMobile:phone,javaScriptEnabled:how!=='plain',colorScheme:dark?'dark':'light'}),p=await c.newPage();p.on('pageerror',e=>fail('error on the page: '+e.message));
+  const pins=p=>p.waitForFunction(()=>[...document.querySelectorAll('.pins .tale-pin')].some(e=>!e.hidden&&e.style.transform),null,{timeout:30000});
+  const open=async(path,dark,paint=true,own=false,names=true)=>{const c=await browser.newContext({viewport:{width:w,height:h},hasTouch:phone,isMobile:phone,javaScriptEnabled:how!=='plain',colorScheme:dark?'dark':'light'}),p=await c.newPage();p.on('pageerror',e=>fail('error on the page: '+e.message));
     if(!paint&&how==='live')await p.addInitScript(()=>{WebGL2RenderingContext.prototype.drawArrays=()=>{}}); // where only the links are measured the earth itself need not be painted
     if(!own&&how!=='plain'&&path==='/travel/')await plansFor(p); // the first page is left to work out the spots for the names as it would for a reader; the others are handed them, as they show none of them
-    await p.route(how==='still'?/insights|globe-soft/:/insights/,r=>r.abort());await p.goto(origin+path+(how==='live'?'?globe=live':''));return p};
+    await p.route(how==='still'?/insights|globe-soft/:/insights/,r=>r.abort());await p.goto(origin+path+(how==='live'?'?globe=live':''));
+    if(names&&how!=='plain'&&!real&&!(how==='live'&&own)){await pins(p);await quick(p,how==='soft')}return p}; // the first page with WebGL is painted, and seen by a reader's clock. So are all those where links are measured: there the page is scrolled, and it only hears from the browser what is in sight when a frame is really drawn
   for(let i=0;i<+times;i++){
-    const p=await open('/travel/',i%2===1,true,i===0);if(how!=='plain')await p.waitForFunction(()=>[...document.querySelectorAll('.pins .tale-pin')].some(e=>!e.hidden&&e.style.transform),null,{timeout:30000});await p.waitForTimeout(how==='plain'?600:3500);
+    const p=await open('/travel/',i%2===1,how!=='live'||i===0||real,i===0);if(how!=='plain')await pins(p);await p.waitForTimeout(how==='plain'?600:3500);
     for(let j=0;j<(how==='plain'?1:10);j++){const bad=await p.evaluate(()=>{
       const eff=e=>{let k=1;for(let x=e;x&&x!==document.documentElement;x=x.parentElement){const c=getComputedStyle(x);if(c.display==='none'||x===e&&c.visibility==='hidden')return 0;k*=+c.opacity;const f=/opacity\(([\d.]+)\)/.exec(c.filter);if(f)k*=+f[1]}return k};
       const out=[],box=e=>{const g=document.createRange();g.selectNodeContents(e);const q=[...g.getClientRects()].filter(r=>r.width>1);return {a:Math.min(...q.map(r=>r.left)),b:Math.max(...q.map(r=>r.right)),t:Math.min(...q.map(r=>r.top)),u:Math.max(...q.map(r=>r.bottom))}},hit=(p,q)=>p.a<q.b&&q.a<p.b&&p.t<q.u&&q.t<p.u;
@@ -24,7 +26,7 @@ const {chromium}=require('playwright'),{args:plain,plansFor,finish,count,report}
       names.forEach(([t,b],i)=>{if(b.a<0||b.b>innerWidth)out.push(t+' is cut off');for(const [o,q] of names.slice(i+1))if(hit(b,q))out.push(`${t} touches ${o}`)});return out});
       seen++;for(const b of bad)fail(`load ${i+1}, look ${j+1}: ${b}`);await p.waitForTimeout(how==='plain'?0:150)}
     await p.context().close()}
-  if(phone)for(const path of ['/travel/','/travel/thirteen-hours/','/about/']){const p=await open(path,false,false);await p.waitForTimeout(3000);
+  if(phone)for(const path of ['/travel/','/travel/thirteen-hours/','/about/']){const p=await open(path,false,false,false,false);await p.waitForTimeout(3000);
     const r=await p.evaluate(async ([path,plain])=>{document.documentElement.style.scrollBehavior='auto';const small=[],rest=()=>plain?0:new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));let n=0,least=999;
       for(let y=0,H=document.documentElement.scrollHeight;y<H;y+=innerHeight){scrollTo(0,y);await rest()}
       for(const e of document.querySelectorAll('a[href],button,input')){if(e.closest('.pins,.prints,.skip,[hidden],[aria-hidden=true],.from,.cred,.src')||!e.getClientRects().length)continue;const fixed=!!e.closest('.bar');scrollTo(0,fixed?innerHeight*3:e.getBoundingClientRect().top+scrollY-innerHeight*.45);await rest();
