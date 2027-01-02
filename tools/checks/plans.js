@@ -2,7 +2,7 @@
    same, to the last digit, and what was kept before must be what comes out now. And what if they do not come: the page goes on without an error, with names up; a kept file that was tampered with is not used; and a page
    that never comes to rest is reported, not measured.
      node plans.js http://localhost:8801 390x844 */
-const fs=require('fs'),path=require('path'),os=require('os'),kept=require('./kept.js'),{chromium}=require('playwright'),{size,open,places,goTo,settle,run,args,count}=require('./lib.js'),[origin,wh]=args;
+const fs=require('fs'),path=require('path'),os=require('os'),kept=require('./kept.js'),{size,open,places,goTo,settle,run,args,count}=require('./lib.js'),[origin,wh]=args;
 run(`plans ${wh}`,async fail=>{
   const spots=p=>p.evaluate(()=>{const L=__night.nodes.filter(n=>!n.kids.length);return __night.plans.map(P=>L.map(n=>JSON.stringify([n.name,P.get(n)||null])))}),T0=Date.now(),[w,h]=size(wh);
   const own=await open(origin,'/travel/',[w,h],{plans:'off'}),ms=Date.now()-T0-900,a=await spots(own),none=a.flat().filter(s=>s.endsWith(',null]'));if(none.length)fail(`no spot for ${none.slice(0,5).join(', ')}`); // nothing of ours near the worker

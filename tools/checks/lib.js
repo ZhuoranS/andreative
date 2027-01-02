@@ -6,13 +6,13 @@
      --case=Himeji    that place only, and --lead=2 the two views before it as well, as they were in the full run
      --near=Himeji|Kobe   only these, of all there are
      --record=file    everything that was measured, view by view: see equal.js */
-const {chromium}=require('playwright'),fs=require('fs'),kept=require('./kept.js'),clock=require('./clock.js');
+const {launch}=require('./browser.js'),fs=require('fs'),kept=require('./kept.js'),clock=require('./clock.js'),{byReader}=require('./manifest.js');
 const all=process.argv.slice(2),args=all.filter(a=>!a.startsWith('--')),opt=Object.fromEntries(all.filter(a=>a.startsWith('--')).map(a=>{const i=a.indexOf('=');return i<0?[a.slice(2),'1']:[a.slice(2,i),a.slice(i+1)]}));
 let browser=null;const T0=Date.now(),report={plans:{fresh:0,kept:0,keys:[]},counts:{},fails:[],repro:[]},views=[];
 const size=s=>s.split('x').map(Number),real=()=>opt.clock==='real';
 
 async function open(origin,path,[w,h],{calm=true,paint=false,touch=w<900,still=false,plans=opt.plans||'keep',crowd=0,even=still&&!real()}={}){ // still: on the clock of its own, unless --clock=real
-  browser??=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  browser??=await launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const context=await browser.newContext({viewport:{width:w,height:h},reducedMotion:calm?'reduce':'no-preference',hasTouch:touch}),page=await context.newPage();
   page.errs=[];page.on('pageerror',e=>page.errs.push(e.message));
   await page.route(paint?/insights/:/insights|assets\/map\//,r=>r.abort());
@@ -43,7 +43,7 @@ const places=page=>page.evaluate(()=>__night.nodes.filter(n=>!n.kids.length).map
 const quick=async(page,soft)=>{if(soft)await page.waitForSelector('#soft',{state:'attached',timeout:30000});await page.evaluate(()=>{if(window.__night?.tiles)__night.tiles.asked=true;const ask=window.fetch;window.fetch=(u,...a)=>/assets\/map\//.test(u.url||u)?Promise.reject(new TypeError('refused')):ask(u,...a)});
   await page.evaluate(`(${clock})(true).then(c=>{window.sim=c})`);page.quick=true;page.waitForTimeout=ms=>page.evaluate(ms=>sim.run(ms),ms);return page};
 /* What is about movement, or about waiting for it, is seen once of each kind by a reader's clock as well, on the page as it is painted; and so is fans.js, which measures how long a frame takes. front.js sees to its own: the first page of "live". */
-const WALL=['pinch 390x844 Kansai','still 390x844 Kansai','zoom 390x844 soft light 0/4'],wall=(file,args)=>real()||file==='fans'||WALL.includes([file,...args].join(' '));
+const wall=(file,args)=>real()||byReader([file,...args]);
 /* The earth painted without WebGL takes the processor a whole frame's time, and nothing but the picture comes of it. Here it is left out, as it is with WebGL. */
 const unpainted=page=>page.route(/globe-soft-\d+\.js/,async r=>{const q=await r.fetch(),t=await q.text(),at='function rows(buf,w,h,k,cam,y0,y1){';if(t.split(at).length!==2)throw Error('globe-soft.js does not paint where it did: see unpainted in lib.js');await r.fulfill({response:q,body:t.replace(at,at+'return;')})});
 const during=(page,f,arg)=>page.quick?page.evaluate(`sim.during(()=>(${f})(${JSON.stringify(arg)}))`):page.evaluate(f,arg);
