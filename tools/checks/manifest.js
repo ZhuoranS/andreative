@@ -20,13 +20,16 @@ const id=a=>a.join(' ');let kept=null;const manifest=()=>kept??=JSON.parse(fs.re
 const WALL=['pinch 390x844 Kansai','still 390x844 Kansai','zoom 390x844 soft light 0/4'],byReader=a=>a[0]==='fans'||WALL.includes(id(a));
 /* Those that count every frame have the machine to themselves, after all the others; those that mostly wait; and those that need the spots for the names. */
 const timed=a=>['still','pinch','fans'].includes(a[0])&&byReader(a),idle=a=>a[0]==='story'||a[0]==='front'&&/live|plain/.test(a[2])||a[0]==='zoom'&&byReader(a),spots=a=>['plans','labels','taps','regions','known','still','pinch'].includes(a[0])||a[0]==='zoom'&&a[2]!=='still';
+/* How long a frame takes is a matter of who else is at work. Five of the timed ones side by side, and on the slowest machines at GitHub the longest frame came to 168 of the 250 ms there are; fans.js by itself, three sizes at once, and it was 63.
+   So on a machine that has a part of the checks fans.js comes first, and the other timed ones when it is done. */
+const frames=a=>a[0]==='fans',gives=(a,on,left)=>frames(a)?on.every(frames):!on.some(frames)&&!left.some(frames);
 /* In what order: first whoever finds the spots for a screen that nobody has found them for yet, plans.js or else the shortest there is, as all the others of that screen wait for it; then the longest first; and the timed ones last. */
 const order=(list,{args=a=>a,guess,found=()=>false})=>{const by=(a,b)=>guess(args(b))-guess(args(a))||(id(args(a))<id(args(b))?-1:1),main=list.filter(j=>!timed(args(j))).sort(by),first=new Map();
   for(const j of main){const a=args(j);if(spots(a)&&!found(a[1])&&(a[0]==='plans'||first.get(a[1])===undefined||args(first.get(a[1]))[0]!=='plans'))first.set(a[1],j)}
-  const go=new Set(first.values());return [...main.filter(j=>go.has(j)),...main.filter(j=>!go.has(j)),...list.filter(j=>timed(args(j))).sort(by)]};
+  const go=new Set(first.values());return [...main.filter(j=>go.has(j)),...main.filter(j=>!go.has(j)),...list.filter(j=>timed(args(j))).sort((a,b)=>frames(args(b))-frames(args(a))||by(a,b))]};
 /* How long all.js would be about these, on a machine that has found no spots yet: the same steps, with the times of the list in place of the work. */
 const takes=jobs=>{const {checks,search}=manifest(),queue=order(jobs,{guess:a=>checks[id(a)]}),found=new Set(),finding=new Set(),on=[];let now=0,load=0,late=0;
-  for(;;){for(let k=0;k<queue.length;k++){const a=queue[k],t=timed(a),l=idle(a)?.6:1;if(t?on.some(o=>!o.t)||late>=6||queue.some(q=>!timed(q)):late||load+l>4.01||spots(a)&&!found.has(a[1])&&(finding.has(a[1])||a[0]!=='plans'&&queue.some(q=>q[0]==='plans'&&q[1]===a[1])))continue;
+  for(;;){for(let k=0;k<queue.length;k++){const a=queue[k],t=timed(a),l=idle(a)?.6:1;if(t?on.some(o=>!o.t)||late>=6||queue.some(q=>!timed(q))||!gives(a,on.map(o=>o.a),queue):late||load+l>4.01||spots(a)&&!found.has(a[1])&&(finding.has(a[1])||a[0]!=='plans'&&queue.some(q=>q[0]==='plans'&&q[1]===a[1])))continue;
       queue.splice(k,1);k=-1;const s=spots(a)&&!found.has(a[1])&&!t;if(s)finding.add(a[1]);if(t)late++;else load+=l;on.push({a,t,l,s,end:now+checks[id(a)]+(s&&a[0]!=='plans'?search[a[1]]??40:0)})}
     if(!on.length)return now;on.sort((a,b)=>a.end-b.end);const o=on.shift();now=o.end;if(o.t)late--;else load-=o.l;if(o.s){finding.delete(o.a[1]);found.add(o.a[1])}}};
 /* Shared out so that the last to be done is done as soon as may be: the longest first, each to whoever is then done first; after that, whatever can be moved from the one that takes longest, or changed for another, is, as long as it helps. The same list gives the same
@@ -40,7 +43,7 @@ function shareOut(n){const {checks}=manifest(),all=everything(),T=all.filter(tim
     if(!best)break;const [,a,k,b,x,y]=best;parts[w]=[...parts[w].filter(c=>c!==a),...(b?[b]:[])];parts[k]=[...parts[k].filter(c=>c!==b),a];t[w]=x;t[k]=y}
   return parts}
 const share=s=>{const [k,n]=s.split('/').map(Number);if(!(k>=1&&k<=n))throw Error(`--shard=1/8 to 8/8, not ${s}`);return deal(n)[k-1]};
-module.exports={WIDE,PHONE,SMALL,SIZES,everything,manifest,order,takes,deal,share,timed,idle,spots,byReader,id};
+module.exports={gives,WIDE,PHONE,SMALL,SIZES,everything,manifest,order,takes,deal,share,timed,idle,spots,byReader,id};
 if(require.main===module){const a=process.argv.slice(2),n=+((a.find(x=>x.startsWith('--of='))||'--of=8').slice(5));
   if(a[0]==='--write'){let was={search:{},checks:{}};try{was=manifest()}catch(e){}const T={};for(const f of a.slice(1))for(const j of JSON.parse(fs.readFileSync(f,'utf8')).jobs)if(j.ms&&!j.shared)(T[id(j.args)]??=[]).push(j.ms/1000);
     const L=everything().map(id);if(new Set(L).size!==L.length)throw Error('a check is there twice');const checks=Object.fromEntries(L.map(k=>[k,T[k]?+(T[k].reduce((x,y)=>x+y)/T[k].length).toFixed(1):was.checks[k]??15]));kept={search:was.search,checks};
