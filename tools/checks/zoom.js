@@ -2,11 +2,11 @@
    Pearl River Delta's circle it is the delta's own, and when it has come apart its places have theirs. Then places are opened as their own buttons open them, and each must have its name up, whole.
      node zoom.js http://localhost:8801 390x844 [live|soft|still] [light|dark|forced] [part/of]
    live: WebGL. soft: painted without it. still: the picture left if the painted one cannot be had; it only comes to four times nearer, so there only the presses are looked at. forced: a browser that darkens pages itself */
-const {chromium}=require('playwright'),{args:plain,plansFor,finish,count,report,quick,wall,unpainted}=require('./lib.js'),[origin,wh,how='soft',scheme='light',part='0/4']=plain,[w,h]=wh.split('x').map(Number),[pi,of]=part.split('/').map(Number),name=`zoom ${wh} ${how} ${scheme} part ${part}`,reader=wall('zoom',plain.slice(1));
+const {launch}=require('./browser.js'),{args:plain,plansFor,finish,count,report,quick,wall,unpainted}=require('./lib.js'),[origin,wh,how='soft',scheme='light',part='0/4']=plain,[w,h]=wh.split('x').map(Number),[pi,of]=part.split('/').map(Number),name=`zoom ${wh} ${how} ${scheme} part ${part}`,reader=wall('zoom',plain.slice(1));
 (async()=>{
   const fails=[],fail=s=>{fails.push(s);report.fails.push(s);if(fails.length<=12)console.log('  '+s)};
   const args=how==='live'?['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']:['--disable-gpu','--disable-software-rasterizer'];if(scheme==='forced')args.push('--enable-features=WebContentsForceDark','--blink-settings=forceDarkModeEnabled=true');
-  const b=await chromium.launch({args}),c=await b.newContext({viewport:{width:w,height:h},hasTouch:w<900,isMobile:w<900,colorScheme:scheme==='light'?'light':'dark'}),p=await c.newPage();p.on('pageerror',e=>fail('error on the page: '+e.message));
+  const b=await launch({args}),c=await b.newContext({viewport:{width:w,height:h},hasTouch:w<900,isMobile:w<900,colorScheme:scheme==='light'?'light':'dark'}),p=await c.newPage();p.on('pageerror',e=>fail('error on the page: '+e.message));
   if(how==='live')await p.addInitScript(()=>{WebGL2RenderingContext.prototype.drawArrays=()=>{}}); // the earth itself is not painted, as in lib.js
   if(how!=='still')await plansFor(p);if(how==='soft'&&!reader)await unpainted(p);
   await p.route(how==='still'?/insights|globe-soft/:/insights/,r=>r.abort());await p.goto(`${origin}/travel/?globe=${how==='live'?'live':'peek'}`);await p.waitForFunction(()=>window.__night&&__night.nodes.length,null,{timeout:30000});

@@ -1,0 +1,6 @@
+{
+ "playwright": "1.63.0",
+ "chrome": "159.0.8154.112",
+ "from": "https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux64/chrome-headless-shell-linux64.zip",
+ "sha256": "698e182d4e1144476a76e1453057a7cd8b4a5532270ff8813942df620b02a802"
+}

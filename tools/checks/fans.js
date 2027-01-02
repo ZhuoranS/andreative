@@ -2,9 +2,9 @@
    arrive, so that the names look for room by themselves however near one goes. Does any frame take long, does the search keep to its bounds, does the earth turn without one, and are
    names up that do not touch?
      node fans.js http://localhost:8801 390x844 [how many] [longest frame allowed, in ms] */
-const {chromium}=require('playwright'),{size,goTo,settle,run,args,count,crowded,CROWD:AT}=require('./lib.js'),[origin,wh,many='15',most='250']=args,N=+many;
+const {launch}=require('./browser.js'),{size,goTo,settle,run,args,count,crowded,CROWD:AT}=require('./lib.js'),[origin,wh,many='15',most='250']=args,N=+many;
 run(`fans ${wh}, ${N} places`,async fail=>{
-  const [w,h]=size(wh),browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
+  const [w,h]=size(wh),browser=await launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
   const page=await (await browser.newContext({viewport:{width:w,height:h},reducedMotion:'reduce',hasTouch:w<900})).newPage(),errs=[];page.on('pageerror',e=>errs.push(e.message));
   await page.route(/insights|assets\/map\//,r=>r.abort());await crowded(page,N);
   await page.addInitScript(()=>{WebGL2RenderingContext.prototype.drawArrays=()=>{};const ask=requestAnimationFrame.bind(window);window.slow=0;window.requestAnimationFrame=f=>ask(t=>{const a=performance.now();f(t);slow=Math.max(slow,performance.now()-a)})});

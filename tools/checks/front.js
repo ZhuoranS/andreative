@@ -4,10 +4,10 @@
    Space (phones): nowhere between two lines of text is there more than half a screen (or 240 pixels, on a low one) with nothing in it.
    Dates: the days a story shows are those in its structured data.
      node front.js http://localhost:8801 320x568 [live|soft|still|plain] [times]     live: WebGL, painted on the first page. soft: painted without it. still: a still picture. plain: no script */
-const {chromium}=require('playwright'),{args:plain,plansFor,finish,count,report,quick,wall}=require('./lib.js'),[origin,wh,how='live',times='3']=plain,[w,h]=wh.split('x').map(Number),phone=w<900,real=wall('front',plain.slice(1));
+const {launch}=require('./browser.js'),{args:plain,plansFor,finish,count,report,quick,wall}=require('./lib.js'),[origin,wh,how='live',times='3']=plain,[w,h]=wh.split('x').map(Number),phone=w<900,real=wall('front',plain.slice(1));
 (async()=>{
   const fails=[],fail=s=>{fails.push(s);report.fails.push(s);if(fails.length<=12)console.log('  '+s)};let seen=0,links=0,least=99;
-  const browser=await chromium.launch({args:how==='live'?['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']:['--disable-gpu','--disable-software-rasterizer']});
+  const browser=await launch({args:how==='live'?['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']:['--disable-gpu','--disable-software-rasterizer']});
   const pins=p=>p.waitForFunction(()=>[...document.querySelectorAll('.pins .tale-pin')].some(e=>!e.hidden&&e.style.transform),null,{timeout:30000});
   const open=async(path,dark,paint=true,own=false,names=true)=>{const c=await browser.newContext({viewport:{width:w,height:h},hasTouch:phone,isMobile:phone,javaScriptEnabled:how!=='plain',colorScheme:dark?'dark':'light'}),p=await c.newPage();p.on('pageerror',e=>fail('error on the page: '+e.message));
     if(!paint&&how==='live')await p.addInitScript(()=>{WebGL2RenderingContext.prototype.drawArrays=()=>{}}); // where only the links are measured the earth itself need not be painted

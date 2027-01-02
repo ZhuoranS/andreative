@@ -1,0 +1,54 @@
+# All the checks of the globe (tools/checks/all.js), shared out among eight machines, and a ninth that counts them: every check of tools/checks/manifest.json has to have been done, once, and passed.
+# For every branch but main, as what is on main is live: so it has to be green before anything goes there. It only reads; nothing is put up from here.
+name: checks
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ['travel/**', 'andreative/**', 'functions/**', 'tools/checks/**', '.github/workflows/checks.yml']
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  part:
+    name: part ${{ matrix.part }} of 8
+    strategy:
+      fail-fast: false
+      matrix: {part: [1, 2, 3, 4, 5, 6, 7, 8]}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: {node-version: 22}
+      - name: the browser of browser.json
+        run: |
+          npm install --no-audit --no-fund --prefix "$RUNNER_WORKSPACE/.." "playwright@$(node tools/checks/browser.js --playwright)"
+          chrome=$(node tools/checks/browser.js --get="$RUNNER_TEMP/chrome")
+          echo "CHECKS_CHROME=$chrome" >> "$GITHUB_ENV"
+      - name: checks
+        run: |
+          mkdir -p "$RUNNER_TEMP/book"
+          python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &
+          curl -sSf --retry 20 --retry-delay 1 --retry-connrefused -o /dev/null http://localhost:8801/travel/
+          node tools/checks/all.js http://localhost:8801 --shard=${{ matrix.part }}/8 --out="$RUNNER_TEMP/book/part-${{ matrix.part }}.json"
+      - name: the book
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: {name: 'book-${{ matrix.part }}', path: '${{ runner.temp }}/book', overwrite: true, retention-days: 14}
+  tally:
+    name: all of them, once, and passed
+    needs: part
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        continue-on-error: true # without any books the tally says so itself
+        with: {pattern: 'book-*', path: books}
+      - run: node tools/checks/tally.js books --of=8 --commit="$GITHUB_SHA" --result="${{ needs.part.result }}"
