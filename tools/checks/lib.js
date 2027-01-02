@@ -11,7 +11,7 @@ const all=process.argv.slice(2),args=all.filter(a=>!a.startsWith('--')),opt=Obje
 let browser=null;const T0=Date.now(),report={plans:{fresh:0,kept:0,keys:[]},counts:{},fails:[],repro:[]},views=[];
 const size=s=>s.split('x').map(Number),real=()=>opt.clock==='real';
 
-async function open(origin,path,[w,h],{calm=true,paint=false,touch=w<900,still=false,plans=opt.plans||'keep',crowd=0}={}){ // still: on the clock of its own, unless --clock=real
+async function open(origin,path,[w,h],{calm=true,paint=false,touch=w<900,still=false,plans=opt.plans||'keep',crowd=0,even=still&&!real()}={}){ // still: on the clock of its own, unless --clock=real
   browser??=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const context=await browser.newContext({viewport:{width:w,height:h},reducedMotion:calm?'reduce':'no-preference',hasTouch:touch}),page=await context.newPage();
   page.errs=[];page.on('pageerror',e=>page.errs.push(e.message));
@@ -26,6 +26,7 @@ async function open(origin,path,[w,h],{calm=true,paint=false,touch=w<900,still=f
     await page.waitForFunction(()=>window.__night&&__night.ready,null,{timeout:40000});
     if(!crowd)await page.waitForFunction(()=>__night.planned,null,{timeout:90000}); // the spots for the names at the closest: see names-*.js
   }
+  if(even)await page.evaluate(()=>{if(window.__night)__night.tiles.asked=true}); // the list of the sharper pictures, which are not painted here, is not asked for: it would wake the page at a moment of its own, and two runs of one version would come to rest apart
   if(!still||real())await page.waitForTimeout(900);else{await page.evaluate(()=>{const ask=window.fetch;window.fetch=(u,...a)=>/assets\/map\//.test(u.url||u)?Promise.reject(new TypeError('refused')):ask(u,...a)}); // refused above too, but by the network, which does not wait for this clock
     await page.evaluate(`(${clock})().then(c=>{window.sim=c;return c.run(900)})`);page.still=true}
   return page;

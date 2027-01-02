@@ -7,6 +7,7 @@ const clock=require('./clock.js'),{size,open,run,args,opt,count}=require('./lib.
 async function film(clock){ // runs in the page
   const N=__night,sky=document.querySelector('.sky'),W=innerWidth,H=innerHeight,C0=await clock();
   addEventListener('click',e=>{if(e.target.closest?.('a[href]'))e.preventDefault()}); // a published place is a link: it is pressed like the others, but the film goes on
+  dispatchEvent(new Event('resize')); // at rest the earth is drawn on every other frame, and which one would hang on the moment this clock took over: this has the page begin again
   const out=[],rec=()=>{const L=[];for(const n of N.nodes){if(!n.o)continue;const e=n.el,s=n.tag||(n.kids.length?null:e.firstElementChild);
       L.push([n.kids.length?'#'+e.getAttribute('aria-label').slice(0,60):n.name,e.className,e.style.cssText,e.tabIndex,e.getAttribute('aria-hidden')||'',s?s.className+' '+s.style.cssText+' k'+(s.k||0)+' h'+(s.hopped||0):'',n.line?n.line.style.cssText:'',n.named?1:0].join('|'))}
     for(const r of N.reels)L.push('story|'+r.pin.className+'|'+r.pin.style.cssText+'|'+r.pin.tabIndex);
@@ -39,10 +40,10 @@ async function film(clock){ // runs in the page
   return {scenes,home,async run(name){out.length=0;await home();await home();out.length=0;await scenes[name]();await rest();return out.map(l=>l.join('\n'))}};
 }
 
-/* The size of the earth is written to a thousandth of a pixel. Two runs of one and the same version can land on either side of a thousandth; that, and nothing else, is let pass, and counted. */
-const near=(a,b)=>{const cut=s=>{const i=s.lastIndexOf('\nR')+1,[,R,rest]=/^R([\d.]+)(.*)$/s.exec(s.slice(i))||[];return R&&[s.slice(0,i),+R,rest]},x=cut(a),y=cut(b);return !!x&&!!y&&x[0]===y[0]&&x[2]===y[2]&&Math.abs(x[1]-y[1])<.0015};
+/* The size of the earth is written to a thousandth of a pixel, and an opacity to a millionth. Two runs of one and the same version can land on either side of the last digit; that, and nothing else, is let pass, and counted. */
+const near=(a,b)=>{const cut=s=>{const n=[];return [s.replace(/opacity: ([\d.]+);|\nR([\d.]+)/g,(m,o,R)=>{n.push(o?[+o,1.5e-6]:[+R,1.5e-3]);return '#'}),n]},[x,p]=cut(a),[y,q]=cut(b);return x===y&&p.every(([v,most],i)=>Math.abs(v-q[i][0])<most)};
 run(`same ${wh} ${opt.crowd?`crowd of ${opt.crowd}`:only||'all scenes'}`,async fail=>{
-  const two=[];for(const o of [before,after])two.push(await open(o,'/travel/',size(wh),{calm:false,crowd:+opt.crowd||0}));
+  const two=[];for(const o of [before,after])two.push(await open(o,'/travel/',size(wh),{calm:false,even:true,crowd:+opt.crowd||0}));
   const T={frames:0,marks:0,different:0,lastDigit:0};if(!opt.crowd){const spots=await Promise.all(two.map(p=>p.evaluate(()=>{const N=__night,L=N.nodes.filter(n=>!n.kids.length);return N.plans.map(P=>L.map(n=>{const c=P.get(n);return c?[n.name,c.l,c.x,c.y,c.ex,c.ey,c.a,c.b,c.t,c.u,c.art,c.cost].join():n.name+' none'}))})));
   const off=spots[0].flatMap((S,i)=>S.filter((s,k)=>s!==spots[1][i][k]));console.log(`  ${wh}: ${spots[0].flat().length} spots for the closest, ${off.length} different`);if(off.length)fail('spots: '+off.slice(0,4).join(' | '));T.spots=spots[0].flat().length}
   for(const p of two)await p.evaluate(`(${film})(${clock}).then(s=>{window.studio=s})`);
@@ -50,6 +51,6 @@ run(`same ${wh} ${opt.crowd?`crowd of ${opt.crowd}`:only||'all scenes'}`,async f
   for(const name of names){
     const [a,b]=await Promise.all(two.map(p=>p.evaluate(name=>studio.run(name),name)));let bad=a.length===b.length?0:1,marks=0,first='';
     for(let i=0;i<Math.min(a.length,b.length);i++){marks+=a[i].split('\n').length;if(a[i]!==b[i]){if(near(a[i],b[i])){T.lastDigit++;continue}bad++;if(!first){const x=a[i].split('\n'),y=b[i].split('\n'),k=x.findIndex((s,k)=>s!==y[k]);first=`frame ${i}:\n      ${x[k]}\n      ${y[k]}`}}}
-    T.frames+=a.length;T.marks+=marks;T.different+=bad;console.log(`  ${wh} ${name}: ${a.length} frames, ${marks} marks, ${bad} frames different`);if(bad)fail(`${name}, ${first}`)}
+    T.frames+=a.length;T.marks+=marks;T.different+=bad;console.log(`  ${wh} ${name}: ${a.length} frames, ${marks} marks, ${bad} frames different${T.lastDigit?` (${T.lastDigit} so far in the last digit only)`:''}`);if(bad)fail(`${name}, ${first}`)}
   count(T);if(!T.frames)fail('nothing was compared');two.forEach((p,i)=>{for(const e of p.errs)fail(`error on the ${i?'new':'old'} page: ${e}`)});
 });

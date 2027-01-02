@@ -2,13 +2,13 @@
    checks have to pass. To be run when the checks themselves are changed. An older copy of them can be run beside these, to see that both notice the same.
      node broken.js http://localhost:8801 [name,name] [--old=/folder/of/older/checks] */
 const http=require('http'),path=require('path'),fs=require('fs'),os=require('os'),{spawn}=require('child_process'),kept=require('./kept.js'),{open,places,args,opt}=require('./lib.js'),[origin,only]=args;
-const J=/\/journal-\d+\.js$/,N=/\/names-\d+\.js$/,S=/\/sketches-\d+\.js$/,css=t=>`\n;document.head.append(Object.assign(document.createElement('style'),{textContent:${JSON.stringify(t)}}));\n`;
+const J=/\/journal-\d+\.js$/,N=/\/names-\d+\.js$/,S=/\/sketches-\d+\.js$/,G=/\/place-\d+\.js$/,css=t=>`\n;document.head.append(Object.assign(document.createElement('style'),{textContent:${JSON.stringify(t)}}));\n`;
 const swap=(a,b)=>t=>{if(t.split(a).length!==2)throw Error(`what was to be spoiled is not there once: ${a}`);return t.replace(a,()=>b)},add=b=>t=>t+b;
 const hide=name=>add(css(`.mark[aria-label^="${name}"]>span{visibility:hidden!important}`));
 /* name, the file and what is done to it, the check (KOBE, BIARRITZ…: the part with just that place), what it has to say, and whether the checks of before the clock can see it at all */
 const fixtures=at=>[
   ['names a little too low',J,add(css('.mark:nth-child(2n)>span{translate:0 14px}')),['labels','1440x900','3560',at('Kyoto')],/ x | on the dot of | the line of /],
-  ['no heed of what is in the way',J,t=>swap('const meets=(n,b,s)=>{','const meets=(n,b,s)=>{return false;')(swap('const bumps=(n,b,s)=>{','const bumps=(n,b,s)=>{return 0;')(t)),['labels','1440x900','1300,2000,2900',at('Ferrara')],/ x | on the dot of | the line of /],
+  ['no heed of what is in the way',G,t=>swap('const meets=(taken,n,b,s,W,low)=>{','const meets=(taken,n,b,s,W,low)=>{return false;')(swap('const bumps=(taken,n,b,s,W,low)=>{','const bumps=(taken,n,b,s,W,low)=>{return 0;')(t)),['labels','1440x900','1300,2000,2900',at('Ferrara')],/ x | on the dot of | the line of /],
   ['a place without a name',J,hide('Kobe'),['labels','390x844','4200',at('Kobe')],/Kobe has no name/],
   ['a place without its drawing',S,t=>{if(!/Kobe/.test(t))throw Error('no Kobe');return t.replace(/Kobe/g,'Kobé')},['labels','390x844','5200',at('Kobe')],/Kobe has no drawing/],
   ['a region short of a drawing',S,t=>t.replace(/Kobe/g,'Kobé'),['regions','390x844'],/drawn, of/],
