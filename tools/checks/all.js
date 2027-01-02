@@ -25,7 +25,7 @@ const everything=()=>{const jobs=[],add=(...j)=>jobs.push(j.map(String));
   return jobs};
 const smoke=()=>[['place'],['labels',SMALL,'3560','0/2'],['labels',PHONE,'9600','1/2'],['labels',WIDE,'700,1300,2000,2900','0/4'],['taps',PHONE,'5200','0/4'],['taps',SMALL,'visit','0/4'],['taps',WIDE,'3560','1/4'],['regions',SMALL],['regions',WIDE],['front',PHONE,'soft','1'],['story',PHONE]];
 /* Another version beside this one. */
-const against=()=>['1440x900','390x844','320x640'].flatMap(s=>[...['steps,mouse','zoom,push,edge','regions,leaves,keys','groups','leaves2,pinch'].map(g=>['same',s,g]),['same',s,'crowd','--crowd=15']]);
+const against=()=>['1440x900','390x844','320x640'].flatMap(s=>[...['steps,mouse','zoom,push,edge','regions,leaves,keys','groups','leaves2,pinch'].map(g=>['same',s,g]),['same',s,'crowd','--crowd=15'],['same',s,'crowd','--crowd=24'],['same',s,'crowd','--crowd=24','--hurry=1']]);
 /* What was changed, and who has to look at it again. */
 function affected(base){const git=(...a)=>execFileSync('git',a,{cwd:path.join(__dirname,'../..'),encoding:'utf8',maxBuffer:1e8}),files=[...git('diff','--name-only',base).split('\n'),...git('ls-files','--others','--exclude-standard').split('\n')].filter(Boolean),jobs=smoke(),why=[],has=r=>files.some(f=>r.test(f));
   const list=h=>new Map([...h.matchAll(/<li data-at="([^"]*)"([^>]*)>([^<]*)<\/li>/g)].map(([,at,more,name])=>[name.replace(/&amp;/g,'&').trim(),[at,more]])),was=list(git('show',base+':travel/index.html')),is=list(fs.readFileSync(path.join(__dirname,'../../travel/index.html'),'utf8'));

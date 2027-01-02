@@ -1,17 +1,19 @@
 /* Do two versions of the globe do exactly the same? For a tidy-up that must not change what anybody sees. Both are given one clock that only moves when told to,
    and the same presses, drags, pinches, wheels and keys; then every mark is compared on every frame: where it is, how much of it shows, whether its name is up and
    on which side, its drawing, its line, its place in the Tab order, and on phones the 44 by 44 each one holds at every rest. Also the spots worked out for the closest.
-     node same.js http://localhost:8802 http://localhost:8801 390x844 [scene,scene] [--crowd=15]     (the old one first; python3 serve.py 8802 <another checkout>) */
+     node same.js http://localhost:8802 http://localhost:8801 390x844 [scene,scene] [--crowd=15 [--hurry=1]]     (the old one first; python3 serve.py 8802 <another checkout>) */
 const clock=require('./clock.js'),{size,open,run,args,opt,count}=require('./lib.js'),[before,after,wh,only]=args;
 
-async function film(clock){ // runs in the page
+async function film(clock,hurry){ // runs in the page
   const N=__night,sky=document.querySelector('.sky'),W=innerWidth,H=innerHeight,C0=await clock();
   addEventListener('click',e=>{if(e.target.closest?.('a[href]'))e.preventDefault()}); // a published place is a link: it is pressed like the others, but the film goes on
+  if(hurry){const was=performance.now;let at=0,asked=0;performance.now=()=>{const t=was();if(t!==at){at=t;asked=0}return t+hurry*asked++}} // every look at the clock takes its time: so what is given up for want of time is given up at the same moment in both
   dispatchEvent(new Event('resize')); // at rest the earth is drawn on every other frame, and which one would hang on the moment this clock took over: this has the page begin again
   const kinds=e=>[...e.classList].sort().join(' '); // in whatever order they were given: it means nothing to a browser
   const out=[],rec=()=>{const L=[];for(const n of N.nodes){if(!n.o)continue;const e=n.el,s=n.tag||(n.kids.length?null:e.firstElementChild);
       L.push([n.kids.length?'#'+e.getAttribute('aria-label').slice(0,60):n.name,kinds(e),e.style.cssText,e.tabIndex,e.getAttribute('aria-hidden')||'',s?kinds(s)+' '+s.style.cssText+' k'+(s.k||0)+' h'+(s.hopped||0):'',n.line?n.line.style.cssText:'',n.named?1:0].join('|'))}
     for(const r of N.reels)L.push('story|'+kinds(r.pin)+'|'+r.pin.style.cssText+'|'+r.pin.tabIndex);
+    L.push('ways tried '+N.fans.map(F=>F.past.tries||0).join());
     L.push('R'+N.cam.R.toFixed(3)+' said:'+(document.querySelector('.sky [role=status]')?.textContent||''));return L};
   const step=async(n,act)=>{for(let i=0;i<n;i++){act?.(i/n,i);await C0.tick(i);out.push(rec())}};
   const held=()=>{const C=N.claims();out.push(C.M.map(m=>(m.el.getAttribute('aria-label')||'').slice(0,40)+' '+(m.box?[m.box.a,m.box.t]:'none')))};
@@ -43,11 +45,11 @@ async function film(clock){ // runs in the page
 
 /* The size of the earth is written to a thousandth of a pixel, and an opacity to a millionth. Two runs of one and the same version can land on either side of the last digit; that, and nothing else, is let pass, and counted. */
 const near=(a,b)=>{const cut=s=>{const n=[];return [s.replace(/opacity: ([\d.]+);|\nR([\d.]+)/g,(m,o,R)=>{n.push(o?[+o,1.5e-6]:[+R,1.5e-3]);return '#'}),n]},[x,p]=cut(a),[y,q]=cut(b);return x===y&&p.every(([v,most],i)=>Math.abs(v-q[i][0])<most)};
-run(`same ${wh} ${opt.crowd?`crowd of ${opt.crowd}`:only||'all scenes'}`,async fail=>{
+run(`same ${wh} ${opt.crowd?`crowd of ${opt.crowd}${opt.hurry?' in a hurry':''}`:only||'all scenes'}`,async fail=>{
   const two=[];for(const o of [before,after])two.push(await open(o,'/travel/',size(wh),{calm:false,even:true,crowd:+opt.crowd||0}));
   const T={frames:0,marks:0,different:0,lastDigit:0};if(!opt.crowd){const spots=await Promise.all(two.map(p=>p.evaluate(()=>{const N=__night,L=N.nodes.filter(n=>!n.kids.length);return N.plans.map(P=>L.map(n=>{const c=P.get(n);return c?[n.name,c.l,c.x,c.y,c.ex,c.ey,c.a,c.b,c.t,c.u,c.art,c.cost].join():n.name+' none'}))})));
   const off=spots[0].flatMap((S,i)=>S.filter((s,k)=>s!==spots[1][i][k]));console.log(`  ${wh}: ${spots[0].flat().length} spots for the closest, ${off.length} different`);if(off.length)fail('spots: '+off.slice(0,4).join(' | '));T.spots=spots[0].flat().length}
-  for(const p of two)await p.evaluate(`(${film})(${clock}).then(s=>{window.studio=s})`);
+  for(const p of two)await p.evaluate(`(${film})(${clock},${+opt.hurry||0}).then(s=>{window.studio=s})`);
   const names=only?only.split(','):opt.crowd?['crowd']:await two[0].evaluate(()=>Object.keys(studio.scenes).filter(k=>k!=='crowd'));
   for(const name of names){
     const [a,b]=await Promise.all(two.map(p=>p.evaluate(name=>studio.run(name),name)));let bad=a.length===b.length?0:1,marks=0,first='';

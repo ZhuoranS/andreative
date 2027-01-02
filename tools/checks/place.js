@@ -29,5 +29,16 @@ run('place',async fail=>{
     is('all are taken, and one the least',got(R(...block(0,3),...block(1,2),...block(2,1),...block(3,2)),false),{l:2,cost:1.5});is('a region is moved along to stay on the screen',P.fills(still({x:20,y:200,w:100,kids:[1]}),{l:2,art:null},400),{a:5,b:111})}
   /* the name of a story: asked about in its own way */
   {const m=still({kind:'story',x:100,y:100,w:80,top:-9,tall:30}),got=ok=>P.anchored(m,still([{l:0},{l:1}]),{clear:q=>ok.includes(q.l)})?.spot.l??null;is('a story, and what it fills',{one:got([0,1]),other:got([1]),none:got([]),...P.fills(m,{l:1})},{one:0,other:1,none:null,a:4,b:84,t:91,u:121})}
+  /* shared out: a cluster of N, all of it frozen, on a clock that is ours */
+  {const cluster=N=>Array.from({length:N},(_,i)=>({name:'p'+i,x:500+(i*37%50),y:300+(i*23%40),w:60,kind:'saved',s:1,o:1,named:false,kids:[],fanned:{}})),
+      ask=(f,more={},F={past:{}})=>{let asked=0;const pace=more.pace||0,V={lead:null,W:1440,H:900,touch:false,wide:true,top:62,low:true,R:3000,now:5000,at:'here',quiet:true,afresh:()=>true,rethink:1200,retry:400,taken:f.map(n=>({a:n.x-3,b:n.x+3,t:n.y-3,u:n.y+3,n})),out:f,
+          art:()=>null,drawn:false,big:1.28,row:9,index:n=>f.indexOf(n),searched:false,...more,clock:()=>pace*asked++};const before=JSON.stringify([F.past,F.shift]);still(F.past);const q=P.shared(still(Object.assign([...f],F)),still(f),still(V));if(JSON.stringify([F.past,F.shift])!==before)fail('shared out: the cluster was written to');return q},
+      most=q=>Math.max(...q.seats.flatMap(a=>q.seats.map(b=>a===b||!P.over(a.box,b.box)?0:Math.min(a.box.u-b.box.t,b.box.u-a.box.t)))),lone=q=>most(q)<=1; // a pixel is let pass, as on the page
+    const few=cluster(5),q=ask(few);is('five places',{up:q.seats.length,thought:q.thought,wait:q.wait,lone:lone(q),both:new Set(q.seats.map(s=>s.l)).size,left:few.every(n=>n.fanned.side===undefined)},{up:5,thought:true,wait:false,lone:true,both:2,left:true});
+    const held=few.map(n=>({...n,named:true,fanned:{side:q.sides.get(n)}})),as=F=>({...F,order:F.order.map(n=>held[few.indexOf(n)]),past:{...F.past}}),turn=ask(held,{quiet:false,at:'there',now:5100,afresh:()=>false},as(q.memory));
+    is('the same while the earth is turned',{up:turn.seats.length,thought:turn.thought,wait:turn.wait,same:held.every(n=>turn.sides.get(n)===n.fanned.side)},{up:5,thought:false,wait:true,same:true});
+    const many=cluster(24),all=ask(many),slow=ask(many,{pace:5});is('twenty-four: no more than there are seats',{seats:all.memory.who.length<=18,tries:all.memory.past.tries>7&&all.memory.past.tries<=64,lone:lone(all)},{seats:true,tries:true,lone:true});
+    is('and when time runs out',{fewer:slow.memory.past.tries<all.memory.past.tries&&slow.memory.past.tries<=4,some:slow.seats.length>0,lone:lone(slow)},{fewer:true,some:true,lone:true});is('the same question, the same answer',{same:JSON.stringify(ask(many).seats)===JSON.stringify(all.seats)},{same:true});
+    const lead=few[2];is('the place in hand is always named',{has:ask(few,{lead,taken:[{a:0,b:1440,t:0,u:900,m:{}}]}).seats.map(s=>s.n.name)},{has:['p2']})}
   count({answers:n});
 });
