@@ -13,5 +13,14 @@ run('place',async fail=>{
     is('and then long enough',at({spot:1,named:false,swap:{at:700}},c),{spot:3,swap:null,up:true,settle:true,wait:false});is('not up before',at({spot:null,named:false},c),{spot:3,up:true,settle:true});
     is('half off the screen, up',at({},c,{seen:()=>.5}),{up:false});is('just over half, up',at({},c,{seen:()=>.51}),{up:null});is('just over half, down',at({named:false},c,{seen:()=>.9}),{up:null});
     is('on the far side',at({o:0},c),{spot:null,up:null});is('no place for it',at({},undefined),{spot:3,up:false});is('the plan is given up',at({},c,{leaving:true}),{up:false});is('and it stays',at({},c,{leaving:true,stays:()=>true}),{up:null,settle:false})}
+  /* anchored: the first spot with nothing in its way */
+  {const m=still({x:200,y:200,w:60,kind:'saved'}),by=still({kids:[]}),R=(...taken)=>still({taken,W:400,low:false}),sides=still([{l:0,need:6},{l:1,need:6},{l:2,need:6}]),right={a:212,b:280,t:190,u:210},
+      got=(spots,r,mark=m)=>{const q=P.anchored(mark,spots,r);return {l:q?q.spot.l:null,y:q?q.spot.y:undefined,art:q?!!q.spot.art:undefined,own:q?q.box.m===mark:undefined}};
+    is('nothing near',got(sides,R()),{l:0,own:true});is('a name on the right',got(sides,R({...right,m:by})),{l:1});is('its own name there',got(sides,R({...right,m})),{l:0});
+    is('a dot is let nearer than a name',got(sides,R({a:276,b:284,t:196,u:204,n:by})),{l:0});is('a name as near as that',got(sides,R({a:276,b:284,t:196,u:204,m:by})),{l:1});
+    is('no room at all',got(sides,R({a:100,b:300,t:100,u:300,m:by})),{l:null});is('at the edge of the screen',got(sides,R(),still({...m,x:350})),{l:1});is('no spots',got([],R()),{l:null});
+    const all=still([...P.furtherOff([null],1)]);is('further off',{n:all.length,first:[all[0].l,all[0].x,all[0].y]},{n:104,first:[0,8,0]});if(all.some((q,i)=>i&&Math.hypot(q.x,q.y)<Math.hypot(all[i-1].x,all[i-1].y)))fail('further off: not the nearest first');
+    is('with a line, past a name',got(P.furtherOff([null],1),R({...right,m:by})),{l:1,y:0});is('a line may not run through a name',got(still([{l:0,x:40,y:0,ex:49,ey:0,need:1},{l:0,x:8,y:54,ex:17,ey:54,need:1}]),R({a:222,b:232,t:196,u:204,m:by})),{l:0,y:54});
+    is('but what is there already stays',got(still([{l:0,x:40,y:0,need:1}]),R({a:222,b:232,t:196,u:204,m:by})),{l:0,y:0});is('with its drawing first',got(P.furtherOff([{p:30,h:20},null],1),R()),{art:true});is('without, if that is all there is room for',got(still([{l:0,art:{p:30,h:20},need:0},{l:0,art:null,need:0}]),R({a:275,b:300,t:190,u:210,m:by})),{l:0,art:false})}
   count({answers:n});
 });
