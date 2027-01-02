@@ -25,5 +25,6 @@ if(require.main===module){const all=process.argv.slice(2),opt=Object.fromEntries
     `${r.expected} checks expected: ${r.reported} reported, ${r.passed} passed, ${r.failed.length} failed, ${r.missing} missing, ${r.twice} more than once, ${r.unknown} not on the list`];
   const late=books.flatMap(q=>q.jobs).filter(j=>timed(j.args)&&j.counts);if(late.length)out.push('',`by a reader's clock: ${late.map(j=>`${id(j.args)} ${j.counts.worst!==undefined?`longest frame ${j.counts.worst} ms of 250`:`${j.counts.frames} frames`}${j.alone?', second time, by itself':''}`).join('; ')}`);
   if(r.bad.length)out.push('',...r.bad.map(s=>`- ${s}`));for(const [k,n,j] of r.failed.slice(0,12))out.push(`- ${k} (${n}): ${[j.stopped,...(j.fails||[])].filter(Boolean).slice(0,3).join(' | ').slice(0,400)}`,`    again: ${(j.again||[])[0]||''}`);
+  console.log('::group::seconds, and what manifest.json says');for(const q of books)for(const j of q.jobs)console.log(`${q.shard}\t${((j.ms||0)/1000).toFixed(1)}\t${manifest().checks[id(j.args)]}\t${id(j.args)}`);console.log('::endgroup::');
   console.log(out.join('\n'));if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,`### ${r.good?'All of them passed':'Not all is well'}\n\n${out.join('\n')}\n`);
   console.log(`${r.good?'ok':'FAILED'}  tally`);process.exit(r.good?0:1)}
