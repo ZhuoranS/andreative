@@ -22,5 +22,10 @@ run('place',async fail=>{
     const all=still([...P.furtherOff([null],1)]);is('further off',{n:all.length,first:[all[0].l,all[0].x,all[0].y]},{n:104,first:[0,8,0]});if(all.some((q,i)=>i&&Math.hypot(q.x,q.y)<Math.hypot(all[i-1].x,all[i-1].y)))fail('further off: not the nearest first');
     is('with a line, past a name',got(P.furtherOff([null],1),R({...right,m:by})),{l:1,y:0});is('a line may not run through a name',got(still([{l:0,x:40,y:0,ex:49,ey:0,need:1},{l:0,x:8,y:54,ex:17,ey:54,need:1}]),R({a:222,b:232,t:196,u:204,m:by})),{l:0,y:54});
     is('but what is there already stays',got(still([{l:0,x:40,y:0,need:1}]),R({a:222,b:232,t:196,u:204,m:by})),{l:0,y:0});is('with its drawing first',got(P.furtherOff([{p:30,h:20},null],1),R()),{art:true});is('without, if that is all there is room for',got(still([{l:0,art:{p:30,h:20},need:0},{l:0,art:null,need:0}]),R({a:275,b:300,t:190,u:210,m:by})),{l:0,art:false})}
+  /* anchored, and it has to stand somewhere */
+  {const m=still({x:200,y:200,w:60,kids:[1,2]}),by=still({kids:[]}),R=(...taken)=>still({taken,W:400,low:false}),block=(l,k)=>{const b=P.fills(m,{l,art:null},400);return Array.from({length:k},()=>({a:b.a+4,b:b.b-4,t:b.t+2,u:b.u-2,m:by}))},
+      spots=still([{l:0,art:null,own:true},...[0,1,2,3].map(l=>({l,art:null,more:.5}))]),got=(r,stay)=>{let asked=null;const q=P.anchored(m,spots,r,(own,best)=>{asked=[own,best];return stay});return {l:q.spot.l,cost:q.cost,asked}};
+    is('its own spot is free',got(R(),false),{l:0,cost:0,asked:[0,0]});is('its own is taken, and it may move',got(R(...block(0,2)),false),{l:1,cost:.5,asked:[2,.5]});is('its own is taken, and it stays',got(R(...block(0,2)),true),{l:0,cost:2,asked:[2,.5]});
+    is('all are taken, and one the least',got(R(...block(0,3),...block(1,2),...block(2,1),...block(3,2)),false),{l:2,cost:1.5});is('a region is moved along to stay on the screen',P.fills(still({x:20,y:200,w:100,kids:[1]}),{l:2,art:null},400),{a:5,b:111})}
   count({answers:n});
 });

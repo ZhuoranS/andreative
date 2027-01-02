@@ -558,13 +558,16 @@ function chart(){
       if(q.settle){n.side=n.face=c.l;n.push='0px';n.slid=0;if(c.line)setOut(n,c.l,c.x,c.y,c.ex,c.ey);else putBack(n);dress(n,c.art?1:0)}
       if(q.box){draw1(n,c.art?1:0,true);n.took=q.box}if(q.up!==null)call(n,q.up)}}
   const REGIONS=[],setRegions=()=>{for(const n of [...regs].sort((a,b)=>(b.soon?2:b.named?1:0)-(a.soon?2:a.named?1:0))){if(!n.o){if(n.art)draw1(n,0);continue}
-    const old=n.side||0,rbox=(l,art)=>{const b=Place.regionBox(n.w+(art?art.p:0),Math.max(10,art?art.h/2+1:0),l,n.x,n.y,W);b.m=n;return b};
-    let yes=null;if(n.s>.6&&n.o>(n.named?.9:.94)&&!n.open&&may(n))for(const art of n.named&&!n.art&&!quiet?[null]:[artOf(n.name,1),null]){if(yes)break;for(const l of hop(n)&&!n.named?[old,0,1,2,3]:[old])if(!bumps(n,rbox(l,art),n.named?l===old&&(!art||n.art)?0:6:quiet&&n.whole?1:8)){yes={l,art,b:rbox(l,art)};break}}
-    if(!yes&&n.soon&&n.s>.6&&n.o>.5&&!n.open){const over=l=>{const b=rbox(l,null);return out.some(m=>m!==n&&m.kids.length&&m.s>.5&&m.x+15>b.a&&m.x-15<b.b&&m.y+14>b.t&&m.y-14<b.u)},T=[old,0,1,2,3].map((l,i)=>[bumps(n,rbox(l,null),0)+(i?.5:0)+(over(l)?4:0),l]).sort((a,b)=>a[0]-b[0]),l=hop(n)||T[0][0]<9&&(over(old)||bumps(n,rbox(old,null),0)>=9)?T[0][1]:old;if(!over(l))yes={l,art:null,b:rbox(l,null)}} // its name keeps off the other circles; where no side is clear of them the gold circle stands alone
+    const old=n.side||0,stands=n.s>.6&&!n.open,rests=quiet&&n.whole?1:8;let yes=null;
+    if(stands&&n.o>(n.named?.9:.94)&&may(n)){const sides=hop(n)&&!n.named?[old,0,1,2,3]:[old];
+      yes=Place.anchored(n,(n.named&&!n.art&&!quiet?[null]:[artOf(n.name,1),null]).flatMap(art=>sides.map(l=>({l,art,need:!n.named?rests:!art||n.art?0:6}))),room1)}
+    if(!yes&&n.soon&&stands&&n.o>.5){ // its name keeps off the other circles; where no side is clear of them the gold circle stands alone
+      const spots=[old,0,1,2,3].map((l,i)=>{const b=Place.fills(n,{l,art:null},W),over=out.some(m=>m!==n&&m.kids.length&&m.s>.5&&m.x+15>b.a&&m.x-15<b.b&&m.y+14>b.t&&m.y-14<b.u);return {l,art:null,own:!i,over,more:(i?.5:0)+(over?4:0)}});
+      yes=Place.anchored(n,spots,room1,(own,best)=>!hop(n)&&!(best<9&&(spots[0].over||own>=9)));if(yes.spot.over)yes=null}
     if(n.x<0||n.x>W)yes=null; // with its circle off the screen, no name either
-    if(yes&&!n.soon&&!hold1(n)){taken.push(yes.b);yes=null}
-    if(yes){if(yes.l!==old){hopped(n);if(n.named)n.rise=true}n.side=n.face=yes.l;n.push=(yes.b.dx||0).toFixed(1)+'px';taken.push(n.took=yes.b)}
-    call(n,!!yes);draw1(n,yes&&yes.art?1:0)}};
+    if(yes&&!n.soon&&!hold1(n)){taken.push(yes.box);yes=null}
+    if(yes){const {l}=yes.spot;if(l!==old){hopped(n);if(n.named)n.rise=true}n.side=n.face=l;n.push=(yes.box.dx||0).toFixed(1)+'px';taken.push(n.took=yes.box)}
+    call(n,!!yes);draw1(n,yes&&yes.spot.art?1:0)}};
   for(const list of level?[REGIONS]:[lead?[lead]:[],leaves.filter(n=>n!==lead&&n.mark==='Upcoming'),later(true,true),later(true,false),REGIONS,null,later(false,true),later(false,false)]){
   if(!list){if(!fanned){fanned=true;setFans()}continue}
   if(list===REGIONS){setRegions();continue}
