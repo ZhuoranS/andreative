@@ -23,7 +23,7 @@ const fixtures=at=>[
   ['a place of Florida without its name',J,hide('Tampa'),['known','320x640','florida'],/gone: Tampa /,'new only'],
   ['a neighbour of Saint-Émilion without its name',J,hide('Sarlat'),['known','2560x1300','emilion'],/gone: .*Sarlat /,'new only'],
   ['a plan that never lets go of a name',G,swap('||P.leaving){','||0){'),['place'],/the plan is given up: up is null/,'new only'],
-  ['a name that comes and goes for ever',J,swap('if(!roomLater(n,box(n,q)))continue;',''),['labels','1440x900','2900','1/4','--case=Espelette','--lead=3'],/did not come to rest/,'new only'],
+  ['a name that comes and goes for ever',J,swap('if(back)spots=spots.filter(','if(0)spots=spots.filter('),['labels','1440x900','2900','1/4','--case=Espelette','--lead=3'],/did not come to rest/,'new only'],
 ];
 /* all.js, with a stand-in for one of its checks: only one that went through to its end may count as passed. */
 const DONE=`require('fs').writeFileSync(process.env.CHECKS_REPORT,JSON.stringify({name:'x',ok:true}));`,runner=[

@@ -585,7 +585,10 @@ function chart(){
       // while the earth moves it stays where it is, unless that is off the screen or has been in the way for a while; at rest it takes the best place there is
       const c=n.pick,kept=c&&!quiet&&t.find(o=>o[1]===c.l&&o[2]===c.d&&o[3]===c.k),q=kept&&kept[0]<9&&(now-c.at<WAIT.pick||kept[0]<1.7)?kept:t[0];if(!c||q[1]!==c.l||q[2]!==c.d||q[3]!==c.k)n.pick={l:q[1],d:q[2],k:q[3],at:now};
       l=q[1];slid=q[2];big=q[3];art=artOf(n.name,big);yes=true}
-    else if(close&&may(n))for(const q of out&&cam.R>ALL*.8&&!(quiet&&fans.every(F=>!F.shift||F.past.still===at))?[]:n.named?out?quiet&&hop(n)?[0,1,2]:[]:[l]:hop(n)?n.reel?[l,0,1,2,3]:[l,0,1,2]:out?[]:[l])if(!bumps(n,box(n,q),q===l||quiet?slack:Math.max(6,slack))){if(n.named&&out){if(!roomLater(n,box(n,q)))continue;home1=true;break}if(!hold1(n)){wait=true;taken.push(box(n,q));break}if(q!==l||out)hopped(n);l=q;yes=true;break}
+    else if(close&&may(n)){const back=n.named&&!!out, // it has a line, and may go back beside its dot
+        sides=out&&cam.R>ALL*.8&&!(quiet&&fans.every(F=>!F.shift||F.past.still===at))?[]:n.named?out?quiet&&hop(n)?[0,1,2]:[]:[l]:hop(n)?n.reel?[l,0,1,2,3]:[l,0,1,2]:out?[]:[l];
+      let spots=sides.map(q=>({l:q,need:q===l||quiet?slack:Math.max(6,slack)}));if(back)spots=spots.filter(q=>roomLater(n,Place.fills(n,q)));
+      const q=Place.anchored(n,spots,room1);if(q&&back)home1=true;else if(q&&!hold1(n)){wait=true;taken.push(q.box)}else if(q){if(q.spot.l!==l||out)hopped(n);l=q.spot.l;yes=true}}
     if(soon&&n!==lead&&close&&(!yes||wait)){const T=[[l,n.slid||0],[0,0],[1,0],[2,0],[3,0],[3,1],[2,1],[3,-1],[2,-1]].map(([q,d],i)=>[bumps(n,box(n,q,null,d),0)+(i?.5:0),q,d]).sort((a,b)=>a[0]-b[0]);const c=hop(n)||T[0][0]<9&&bumps(n,box(n,l,null,n.slid||0),0)>=1?T[0]:[0,l,n.slid||0];if(c[1]!==l||c[2]!==(n.slid||0))hopped(n);l=c[1];slid=c[2];yes=true;wait=false}
     if(home1){call(n,false);continue}
     if(n!==lead&&!yes&&!wait&&close&&may(n)&&cam.R>ALL*(out?.8:1)){crowded.push(n);continue}if(yes&&n.named&&(l!==(n.side||0)||out||slid!==(n.slid||0)))n.rise=true;putBack(n);
