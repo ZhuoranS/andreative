@@ -13,7 +13,7 @@ const {spawn,execFileSync}=require('child_process'),fs=require('fs'),os=require(
 const argv=process.argv.slice(2),opt=Object.fromEntries(argv.filter(a=>a.startsWith('--')).map(a=>{const i=a.indexOf('=');return i<0?[a.slice(2),'1']:[a.slice(2,i),a.slice(i+1)]})),[origin='http://localhost:8801',...only]=argv.filter(a=>!a.startsWith('--'));
 const WIDE='1440x900',PHONE='390x844',SMALL='320x640',SIZES=[PHONE,SMALL,WIDE],parts=n=>[...Array(n).keys()].map(i=>`${i}/${n}`),FAMED=['Côte d’Azur','Kansai','Peru'],sha=s=>createHash('sha256').update(s).digest('hex');
 const everything=()=>{const jobs=[],add=(...j)=>jobs.push(j.map(String));
-  for(const s of SIZES)add('plans',s);
+  add('place');for(const s of SIZES)add('plans',s);
   for(const s of SIZES){
     for(const p of parts(2))for(const R of [9600,7300,5200,4200,3560])add('labels',s,R,p);for(const p of parts(4))add('labels',s,'700,1300,2000,2900',p);
     for(const p of parts(4))for(const R of [9600,5200,3560,'visit'])add('taps',s,R,p);for(const p of parts(8))add('taps',s,'far',p);
@@ -23,7 +23,7 @@ const everything=()=>{const jobs=[],add=(...j)=>jobs.push(j.map(String));
   for(const s of ['2560x1440','2560x1300','1728x1000','1920x969'])for(const p of parts(2))add('known',s,'wide',p);for(const p of parts(2))add('known',SMALL,'dots',p);for(const s of SIZES)add('known',s,'florida');for(const s of [WIDE,'2560x1300'])add('known',s,'emilion'); // no better and no worse than it was
   for(const s of [PHONE,SMALL]){add('story',s);for(const r of FAMED)add('pinch',s,r)}
   return jobs};
-const smoke=()=>[['labels',SMALL,'3560','0/2'],['labels',PHONE,'9600','1/2'],['labels',WIDE,'700,1300,2000,2900','0/4'],['taps',PHONE,'5200','0/4'],['taps',SMALL,'visit','0/4'],['taps',WIDE,'3560','1/4'],['regions',SMALL],['regions',WIDE],['front',PHONE,'soft','1'],['story',PHONE]];
+const smoke=()=>[['place'],['labels',SMALL,'3560','0/2'],['labels',PHONE,'9600','1/2'],['labels',WIDE,'700,1300,2000,2900','0/4'],['taps',PHONE,'5200','0/4'],['taps',SMALL,'visit','0/4'],['taps',WIDE,'3560','1/4'],['regions',SMALL],['regions',WIDE],['front',PHONE,'soft','1'],['story',PHONE]];
 /* Another version beside this one. */
 const against=()=>['1440x900','390x844','320x640'].flatMap(s=>[...['steps,mouse','zoom,push,edge','regions,leaves,keys','groups','leaves2,pinch'].map(g=>['same',s,g]),['same',s,'crowd','--crowd=15']]);
 /* What was changed, and who has to look at it again. */

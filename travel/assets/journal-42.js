@@ -127,7 +127,7 @@ whole.addEventListener('click',()=>{goHome();farT=farT?0:1;drag.lon=drag.lat=0;i
 const sky=$('.sky'),atlas=part('#atlas'),RMAX=home?9600:3600,MOST=3600,JOIN=24*D,room=R=>JOIN*Math.pow(300/Math.max(300,R),2.4); // the widest a group may be, as an angle, with the earth R pixels in radius
 // Every group has come apart a little before the nearest one can get; those still too close to tell apart there are set out in a fan, below.
 /* The nearest anyone can get is where one dot of the finest picture is one dot of the page: 65,536 round, so 9,600 or so in radius. From LEVEL on, every place has its name and its
-   drawing in a spot of its own beside its dot, worked out once: see names-7.js. There are two such sets, one up to HALF and one from there. */
+   drawing in a spot of its own beside its dot, worked out once: see names-8.js. There are two such sets, one up to HALF and one from there. */
 const LEVEL=3500,HALF=.52*RMAX;
 // How near to go for one place: near enough that every group around it has come apart.
 const TAP=matchMedia('(pointer:coarse),(max-width:699px)').matches,ROW=TAP?22:12; // half of what a finger needs, between one name and the next
@@ -416,7 +416,7 @@ let lettered=false; // the letters have come once: one more kind of them, for a 
 const fitNow=()=>[W,H,TAP,(lettered||=document.fonts?.status==='loaded')?'loaded':document.fonts?.status,Math.round(keyNow().t)].join(),keyNow=()=>{if(!keyBox||keyBox.W!==W||keyBox.H!==H){const k=key.getBoundingClientRect(),g=globe.getBoundingClientRect();keyBox={a:k.left-2,b:k.right+2,t:H-(innerHeight-k.top)-2,u:H,W,H}}return keyBox};
 let owing=null,sent='',desk=null;
 function ahead(){if(!home||!SK||!window.Worker||document.fonts?.status==='loading')return;const fit=fitNow();if(sent===fit)return;sent=fit;
-  try{if(!desk){desk=new Worker('/travel/assets/names-7.js');desk.onmessage=({data:{fit,sets}})=>{if(fit!==fitNow())return;plan=null;plans=Object.assign(sets.map(S=>new Map(leaves.flatMap((n,i)=>S[i]?[[n,S[i]]]:[]))),{fit,w:W,frame:frame()});if(owing&&zT>1.02&&cam.R<MOST*1.2&&dot(cam.F,owing.v)>.9998)visit(owing);owing=null;wake()}}
+  try{if(!desk){desk=new Worker('/travel/assets/names-8.js');desk.onmessage=({data:{fit,sets}})=>{if(fit!==fitNow())return;plan=null;plans=Object.assign(sets.map(S=>new Map(leaves.flatMap((n,i)=>S[i]?[[n,S[i]]]:[]))),{fit,w:W,frame:frame()});if(owing&&zT>1.02&&cam.R<MOST*1.2&&dot(cam.F,owing.v)>.9998)visit(owing);owing=null;wake()}}
     for(const n of leaves)n.w=0;desk.postMessage({fit,W,H,TAP,LEVEL,HALF,RMAX,frame:frame(),L:leaves.map(n=>({v:n.v,name:n.name,kind:n.kind,sub:!!n.sub,one:n.one,drawn:!!n.drawn,w:wide1(n),art:artOf(n.name,1),fan:n.fan&&n.fan.map(m=>leaves.indexOf(m))}))})}catch(e){}}
 /* How near to go for a region: as near as all its names are still on the screen, with the place it stands on in the middle; "none" if they never are. */
 function fits(L,m,none=MOST){if(!SK||!plans||plans.fit!==fitNow())return MOST;const P=plans;for(let R=RMAX;R>LEVEL*1.02;R*=.96){const Q=P[R>HALF?0:1];if(R<HALF*1.04&&R>HALF*.94)continue;if(L.every(n=>{const c=Q.get(n),p=away(m,n.v,R);return c&&Math.abs(p.x)<W/2-40&&p.y>96-H/2&&p.y<P.frame.u-22&&inside({a:p.x+c.a,b:p.x+c.b,t:p.y+c.t,u:p.y+c.u},P.frame)}))return R}return none}
@@ -546,18 +546,17 @@ function chart(){
   const told=n=>n.kind!=='saved',up=leaves.map(n=>n.named),later=(k,on)=>leaves.filter((n,i)=>n!==lead&&n.mark!=='Upcoming'&&told(n)===k&&up[i]===on);
   /* A region that keeps one circle has a name and a drawing beside it for as long as the circle is there: the two together where they fit, or the name alone.
      The drawing comes and goes only when the earth is at rest. */
-  /* From LEVEL on nobody looks for room any more. Each name goes where names-7.js has put it and rides along with its dot; one that is up in another spot goes out there first and comes up here. */
+  /* From LEVEL on nobody looks for room any more. Each name goes where names-8.js has put it and rides along with its dot; one that is up in another spot goes out there first and comes up here. */
   const dress=(n,k)=>{draw1(n,k,true);n.dress={k:n.art,named:n.named}}; // its drawing comes or goes while it is out of sight, so that nothing is seen to slide
   const stay=n=>{const c=plan&&plan.get(n);return !!c&&wide&&n.named&&!n.fan&&!n.arm.out&&!c.line&&c.l<2&&(n.side||0)===c.l&&!n.slid&&c.art&&n.art===1}; // up already just where it is to be, on this side of LEVEL and on that: it need not go out at all
   const leave=levelOn&&!deep(.95);if(!leave)levelOff=0;else if(!levelOff)levelOff=now;
   if(!levelOn&&deep(1)||levelOn&&(!home||focus.chart||zT<=1.02||leave&&now-levelOff>WAIT.level)){levelOn=!levelOn;levelOff=0;for(const F of fans){F.sign='';F.past.still=null}for(const n of leaves){n.swap=n.spot=n.fanned.held=n.fanned.now=null;if(stay(n)){n.spot=levelOn?plan.get(n).id:null;continue}if(!levelOn){if(n.named)call(n,false);if(n.is==='gone')n.is='free';dress(n,0)}}}
   if(plans&&(!plan||levelOn)){if(cam.R>HALF)high=true;else if(cam.R<HALF*.95)high=false;plan=plans[high?0:1]}else if(plans&&!levelOn){high=false;plan=plans[1]}
   if(lit!==lead){for(const n of [lit,lead])if(n)n.pick=null;lit=lead}
-  const level=levelOn;if(level){if(levelOff)moving=true;const P=plan;for(const n of leaves){const c=P.get(n);
-      if(!n.o||!c){if(!n.o)n.spot=null;if(n.o)call(n,false);continue}
-      if(levelOff){if(!stay(n))call(n,false);continue}
-      if(n.spot!==c.id){if(n.named){n.swap={at:now};call(n,false)}if(n.swap&&now-n.swap.at<WAIT.swap){moving=true;continue}n.swap=null;n.spot=c.id;n.side=n.face=c.l;n.push='0px';n.slid=0;if(c.line)setOut(n,c.l,c.x,c.y,c.ex,c.ey);else putBack(n);dress(n,c.art?1:0)}
-      draw1(n,c.art?1:0,true);n.took={a:n.x+c.a,b:n.x+c.b,t:n.y+c.t,u:n.y+c.u,m:n};const k=n===kbd?1:shows(n,c),up=n.s>.6&&(n.named?n.o>.2&&k>.5:n.o>.3&&k>.9);if(up!==n.named)call(n,up)}} // at the edge a name is up or it is not: none stands there half gone
+  const level=levelOn;if(level){if(levelOff)moving=true;const P={now,swap:WAIT.swap,leaving:!!levelOff,stays:stay,seen:(n,c)=>n===kbd?1:shows(n,c)};
+    for(const n of leaves){const c=plan.get(n),q=Place.planned(n,c,P);n.spot=q.spot;n.swap=q.swap;if(q.wait)moving=true;
+      if(q.settle){n.side=n.face=c.l;n.push='0px';n.slid=0;if(c.line)setOut(n,c.l,c.x,c.y,c.ex,c.ey);else putBack(n);dress(n,c.art?1:0)}
+      if(q.box){draw1(n,c.art?1:0,true);n.took=q.box}if(q.up!==null)call(n,q.up)}}
   const REGIONS=[],setRegions=()=>{for(const n of [...regs].sort((a,b)=>(b.soon?2:b.named?1:0)-(a.soon?2:a.named?1:0))){if(!n.o){if(n.art)draw1(n,0);continue}
     const old=n.side||0,rbox=(l,art)=>{const b=Place.regionBox(n.w+(art?art.p:0),Math.max(10,art?art.h/2+1:0),l,n.x,n.y,W);b.m=n;return b};
     let yes=null;if(n.s>.6&&n.o>(n.named?.9:.94)&&!n.open&&may(n))for(const art of n.named&&!n.art&&!quiet?[null]:[artOf(n.name,1),null]){if(yes)break;for(const l of hop(n)&&!n.named?[old,0,1,2,3]:[old])if(!bumps(n,rbox(l,art),n.named?l===old&&(!art||n.art)?0:6:quiet&&n.whole?1:8)){yes={l,art,b:rbox(l,art)};break}}
