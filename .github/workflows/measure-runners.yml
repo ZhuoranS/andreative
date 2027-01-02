@@ -1,4 +1,4 @@
-# Temporary: why eleven of the "known" checks see other pixels on GitHub's runners. Only measures, on this branch; taken away again afterwards.
+# Temporary: letters as on a reader's screen, and whether the estimate for a part of the checks holds. Only measures, on this branch; taken away again afterwards.
 name: measure runners
 on:
   push:
@@ -7,19 +7,26 @@ on:
 permissions:
   contents: read
 jobs:
-  bare:
+  known153:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 22}
-      - name: playwright
-        run: npm install --no-audit --no-fund --prefix "$RUNNER_WORKSPACE/.." playwright@1.63.0 && cd "$RUNNER_WORKSPACE/.." && npx playwright install --only-shell chromium
-      - name: what letters measure
+      - name: playwright and browser
         run: |
-          fc-match -v Text | grep -i "hint\|antialias\|rgba" | tr -d '\n\t'; echo
-          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1
+          npm install --no-audit --no-fund --prefix "$RUNNER_WORKSPACE/.." playwright@1.63.0 && cd "$RUNNER_WORKSPACE/.." && npx playwright install --only-shell chromium
+          D=$(echo ~/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64)
+          mv "$D/chrome-headless-shell" "$D/real"; printf '#!/bin/sh\nexec "%s/real" "$@" --font-render-hinting=none\n' "$D" > "$D/chrome-headless-shell"; chmod +x "$D/chrome-headless-shell"
+      - name: known
+        run: |
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1; mkdir -p /tmp/m
+          node tools/checks/all.js http://localhost:8801 known --out=/tmp/m/known.json  > /tmp/known.log 2>&1 || true
+          node -e 'const fs=require("fs"),c=require("crypto");for(const w of process.argv.slice(1)){const M=JSON.parse(fs.readFileSync("/tmp/m/"+w+".json"));console.log("BOOK "+w+" "+M.ms+" "+M.jobs.length);for(const j of M.jobs){console.log("JOB "+w+"\t"+j.ms+"\t"+j.status+"\t"+JSON.stringify(j.args));if(j.status!=="ok")console.log("WHY "+JSON.stringify([j.args,j.stopped,(j.fails||[]).slice(0,2)]).slice(0,500))}if(fs.existsSync("/tmp/m/"+w))for(const f of fs.readdirSync("/tmp/m/"+w).sort())console.log("SUM "+w+" "+c.createHash("sha256").update(fs.readFileSync("/tmp/m/"+w+"/"+f)).digest("hex").slice(0,20)+" "+f)}' known
+      - name: letters and processor
+        run: |
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1; mkdir -p /tmp/m
           cat > /tmp/fonts.js <<'EOF'
           // which fonts the names on the globe are really set in, and how wide they come out
           const dir=process.argv[2]||'',L=require(dir+'lib.js');(async()=>{const p=await L.open('http://localhost:8801','/travel/',[390,844],{still:true}),c=await p.context().newCDPSession(p);await c.send('DOM.enable');await c.send('CSS.enable');const {root}=await c.send('DOM.getDocument',{depth:0}),{nodeIds}=await c.send('DOM.querySelectorAll',{nodeId:root.nodeId,selector:'.pins .pin>span:first-child'});const by={},odd={};
@@ -27,28 +34,36 @@ jobs:
           const w=await p.evaluate(()=>{const s=document.createElement('canvas').getContext('2d'),e=document.querySelector('.pins .pin>span:first-child'),cs=getComputedStyle(e);s.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const t=document.createElement('span');t.style.cssText='position:absolute;white-space:nowrap;visibility:hidden;font:'+s.font;document.body.append(t);const W=n=>{t.textContent=n;return +t.getBoundingClientRect().width.toFixed(4)};return {font:s.font,dpr:devicePixelRatio,names:['Tampa','Miami','Rocamadour','Espelette','Kyoto','Saint-Émilion','Kraków','Istanbul'].map(n=>[n,+s.measureText(n).width.toFixed(4),W(n)])}});
           console.log('FONTS '+JSON.stringify({by,odd,w}));process.exit()})()
           EOF
-          node /tmp/fonts.js "$PWD/tools/checks/"
-      - name: known
-        run: |
-          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1
-          node tools/checks/all.js http://localhost:8801 known > /tmp/known.log 2>&1 || true; grep -v "again:\|^ *node" /tmp/known.log | cut -c1-330 | tail -75
-  unhinted:
+          cat > /tmp/probe.js <<'EOF'
+          // how fast is this processor: one worker alone, then four at once (milliseconds, best of 3)
+          const {Worker,isMainThread,parentPort}=require('worker_threads');
+          const work=()=>{const t=performance.now();let a=1,x=new Float64Array(4096);for(let k=0;k<12000;k++)for(let i=0;i<4096;i++){a=Math.hypot(Math.sin(a+i),x[i])+.1;x[i]=a}return performance.now()-t};
+          if(!isMainThread)parentPort.postMessage(work());else(async()=>{const go=n=>Promise.all([...Array(n)].map(()=>new Promise(r=>new Worker(__filename).on('message',r)))),min=async n=>{const L=[];for(let i=0;i<3;i++)L.push(Math.max(...await go(n)));return Math.round(Math.min(...L))};console.log('PROBE '+JSON.stringify({one:await min(1),four:await min(4),cpu:require('os').cpus()[0].model,cpus:require('os').cpus().length,gb:Math.round(require('os').totalmem()/2**30)}))})();
+          EOF
+          node /tmp/fonts.js "$PWD/tools/checks/"; node /tmp/probe.js
+  whole:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 40
+    strategy: {fail-fast: false, matrix: {n: [1, 2, 3]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 22}
-      - name: playwright
-        run: npm install --no-audit --no-fund --prefix "$RUNNER_WORKSPACE/.." playwright@1.63.0 && cd "$RUNNER_WORKSPACE/.." && npx playwright install --only-shell chromium
-      - name: letters without hinting
+      - name: playwright and browser
         run: |
-          mkdir -p ~/.config/fontconfig
-          echo '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><match target="pattern"><edit name="hinting" mode="assign"><bool>false</bool></edit><edit name="hintstyle" mode="assign"><const>hintnone</const></edit></match><match target="font"><edit name="hinting" mode="assign"><bool>false</bool></edit><edit name="hintstyle" mode="assign"><const>hintnone</const></edit></match></fontconfig>' > ~/.config/fontconfig/fonts.conf
-      - name: what letters measure
+          npm install --no-audit --no-fund --prefix "$RUNNER_WORKSPACE/.." playwright@1.63.0 && cd "$RUNNER_WORKSPACE/.." && npx playwright install --only-shell chromium
+          D=$(echo ~/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64)
+          curl -sSfo /tmp/c.zip https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux64/chrome-headless-shell-linux64.zip
+          rm -rf "$D"; unzip -q /tmp/c.zip -d "$(dirname "$D")"
+          mv "$D/chrome-headless-shell" "$D/real"; printf '#!/bin/sh\nexec "%s/real" "$@" --font-render-hinting=none\n' "$D" > "$D/chrome-headless-shell"; chmod +x "$D/chrome-headless-shell"
+      - name: cold
         run: |
-          fc-match -v Text | grep -i "hint\|antialias\|rgba" | tr -d '\n\t'; echo
-          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1; mkdir -p /tmp/m
+          node tools/checks/all.js http://localhost:8801  --out=/tmp/m/cold.json --record=/tmp/m/cold > /tmp/cold.log 2>&1 || true
+          node -e 'const fs=require("fs"),c=require("crypto");for(const w of process.argv.slice(1)){const M=JSON.parse(fs.readFileSync("/tmp/m/"+w+".json"));console.log("BOOK "+w+" "+M.ms+" "+M.jobs.length);for(const j of M.jobs){console.log("JOB "+w+"\t"+j.ms+"\t"+j.status+"\t"+JSON.stringify(j.args));if(j.status!=="ok")console.log("WHY "+JSON.stringify([j.args,j.stopped,(j.fails||[]).slice(0,2)]).slice(0,500))}if(fs.existsSync("/tmp/m/"+w))for(const f of fs.readdirSync("/tmp/m/"+w).sort())console.log("SUM "+w+" "+c.createHash("sha256").update(fs.readFileSync("/tmp/m/"+w+"/"+f)).digest("hex").slice(0,20)+" "+f)}' cold
+      - name: letters and processor
+        run: |
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1; mkdir -p /tmp/m
           cat > /tmp/fonts.js <<'EOF'
           // which fonts the names on the globe are really set in, and how wide they come out
           const dir=process.argv[2]||'',L=require(dir+'lib.js');(async()=>{const p=await L.open('http://localhost:8801','/travel/',[390,844],{still:true}),c=await p.context().newCDPSession(p);await c.send('DOM.enable');await c.send('CSS.enable');const {root}=await c.send('DOM.getDocument',{depth:0}),{nodeIds}=await c.send('DOM.querySelectorAll',{nodeId:root.nodeId,selector:'.pins .pin>span:first-child'});const by={},odd={};
@@ -56,23 +71,41 @@ jobs:
           const w=await p.evaluate(()=>{const s=document.createElement('canvas').getContext('2d'),e=document.querySelector('.pins .pin>span:first-child'),cs=getComputedStyle(e);s.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const t=document.createElement('span');t.style.cssText='position:absolute;white-space:nowrap;visibility:hidden;font:'+s.font;document.body.append(t);const W=n=>{t.textContent=n;return +t.getBoundingClientRect().width.toFixed(4)};return {font:s.font,dpr:devicePixelRatio,names:['Tampa','Miami','Rocamadour','Espelette','Kyoto','Saint-Émilion','Kraków','Istanbul'].map(n=>[n,+s.measureText(n).width.toFixed(4),W(n)])}});
           console.log('FONTS '+JSON.stringify({by,odd,w}));process.exit()})()
           EOF
-          node /tmp/fonts.js "$PWD/tools/checks/"
-      - name: known
-        run: |
-          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1
-          node tools/checks/all.js http://localhost:8801 known > /tmp/known.log 2>&1 || true; grep -v "again:\|^ *node" /tmp/known.log | cut -c1-330 | tail -75
-  container:
+          cat > /tmp/probe.js <<'EOF'
+          // how fast is this processor: one worker alone, then four at once (milliseconds, best of 3)
+          const {Worker,isMainThread,parentPort}=require('worker_threads');
+          const work=()=>{const t=performance.now();let a=1,x=new Float64Array(4096);for(let k=0;k<12000;k++)for(let i=0;i<4096;i++){a=Math.hypot(Math.sin(a+i),x[i])+.1;x[i]=a}return performance.now()-t};
+          if(!isMainThread)parentPort.postMessage(work());else(async()=>{const go=n=>Promise.all([...Array(n)].map(()=>new Promise(r=>new Worker(__filename).on('message',r)))),min=async n=>{const L=[];for(let i=0;i<3;i++)L.push(Math.max(...await go(n)));return Math.round(Math.min(...L))};console.log('PROBE '+JSON.stringify({one:await min(1),four:await min(4),cpu:require('os').cpus()[0].model,cpus:require('os').cpus().length,gb:Math.round(require('os').totalmem()/2**30)}))})();
+          EOF
+          node /tmp/fonts.js "$PWD/tools/checks/"; node /tmp/probe.js
+  part-6-heaviest:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    timeout-minutes: 20
+    strategy: {fail-fast: false, matrix: {n: [1, 2]}}
     steps:
       - uses: actions/checkout@v4
-      - name: playwright
-        run: npm install --no-audit --no-fund --prefix /__w playwright@1.63.0
-      - name: what letters measure
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: playwright and browser
         run: |
-          fc-match -v Text | grep -i "hint\|antialias\|rgba" | tr -d '\n\t'; echo
-          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1
+          npm install --no-audit --no-fund --prefix "$RUNNER_WORKSPACE/.." playwright@1.63.0 && cd "$RUNNER_WORKSPACE/.." && npx playwright install --only-shell chromium
+          D=$(echo ~/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64)
+          curl -sSfo /tmp/c.zip https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux64/chrome-headless-shell-linux64.zip
+          rm -rf "$D"; unzip -q /tmp/c.zip -d "$(dirname "$D")"
+          mv "$D/chrome-headless-shell" "$D/real"; printf '#!/bin/sh\nexec "%s/real" "$@" --font-render-hinting=none\n' "$D" > "$D/chrome-headless-shell"; chmod +x "$D/chrome-headless-shell"
+      - name: cold
+        run: |
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1; mkdir -p /tmp/m
+          node tools/checks/all.js http://localhost:8801 '--these=[["labels","1440x900","700,1300,2000,2900","0/4"],["known","2560x1440","wide","1/2"],["taps","390x844","far","1/8"],["taps","390x844","far","3/8"],["story","320x640"],["taps","390x844","far","0/8"],["taps","390x844","far","6/8"],["pinch","390x844","Peru"],["known","2560x1440","wide","0/2"],["taps","320x640","far","0/8"],["taps","320x640","far","2/8"],["known","2560x1300","wide","1/2"],["taps","390x844","3560","0/4"],["still","320x640","Kansai"],["taps","320x640","5200","3/4"],["taps","1440x900","5200","0/4"],["taps","390x844","5200","0/4"],["taps","1440x900","5200","1/4"],["taps","390x844","9600","3/4"],["taps","320x640","9600","2/4"],["zoom","390x844","soft","forced","2/4"],["zoom","390x844","soft","dark","1/4"],["taps","320x640","9600","3/4"],["known","1440x900","florida"],["taps","1440x900","9600","3/4"],["labels","1440x900","7300","0/2"],["labels","390x844","4200","0/2"],["labels","1440x900","9600","1/2"],["labels","320x640","9600","0/2"],["labels","320x640","5200","1/2"],["labels","320x640","9600","1/2"],["known","2560x1300","emilion"]]' --out=/tmp/m/cold.json  > /tmp/cold.log 2>&1 || true
+          node -e 'const fs=require("fs"),c=require("crypto");for(const w of process.argv.slice(1)){const M=JSON.parse(fs.readFileSync("/tmp/m/"+w+".json"));console.log("BOOK "+w+" "+M.ms+" "+M.jobs.length);for(const j of M.jobs){console.log("JOB "+w+"\t"+j.ms+"\t"+j.status+"\t"+JSON.stringify(j.args));if(j.status!=="ok")console.log("WHY "+JSON.stringify([j.args,j.stopped,(j.fails||[]).slice(0,2)]).slice(0,500))}if(fs.existsSync("/tmp/m/"+w))for(const f of fs.readdirSync("/tmp/m/"+w).sort())console.log("SUM "+w+" "+c.createHash("sha256").update(fs.readFileSync("/tmp/m/"+w+"/"+f)).digest("hex").slice(0,20)+" "+f)}' cold
+      - name: warm
+        run: |
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1; mkdir -p /tmp/m
+          node tools/checks/all.js http://localhost:8801 '--these=[["labels","1440x900","700,1300,2000,2900","0/4"],["known","2560x1440","wide","1/2"],["taps","390x844","far","1/8"],["taps","390x844","far","3/8"],["story","320x640"],["taps","390x844","far","0/8"],["taps","390x844","far","6/8"],["pinch","390x844","Peru"],["known","2560x1440","wide","0/2"],["taps","320x640","far","0/8"],["taps","320x640","far","2/8"],["known","2560x1300","wide","1/2"],["taps","390x844","3560","0/4"],["still","320x640","Kansai"],["taps","320x640","5200","3/4"],["taps","1440x900","5200","0/4"],["taps","390x844","5200","0/4"],["taps","1440x900","5200","1/4"],["taps","390x844","9600","3/4"],["taps","320x640","9600","2/4"],["zoom","390x844","soft","forced","2/4"],["zoom","390x844","soft","dark","1/4"],["taps","320x640","9600","3/4"],["known","1440x900","florida"],["taps","1440x900","9600","3/4"],["labels","1440x900","7300","0/2"],["labels","390x844","4200","0/2"],["labels","1440x900","9600","1/2"],["labels","320x640","9600","0/2"],["labels","320x640","5200","1/2"],["labels","320x640","9600","1/2"],["known","2560x1300","emilion"]]' --out=/tmp/m/warm.json  > /tmp/warm.log 2>&1 || true
+          node -e 'const fs=require("fs"),c=require("crypto");for(const w of process.argv.slice(1)){const M=JSON.parse(fs.readFileSync("/tmp/m/"+w+".json"));console.log("BOOK "+w+" "+M.ms+" "+M.jobs.length);for(const j of M.jobs){console.log("JOB "+w+"\t"+j.ms+"\t"+j.status+"\t"+JSON.stringify(j.args));if(j.status!=="ok")console.log("WHY "+JSON.stringify([j.args,j.stopped,(j.fails||[]).slice(0,2)]).slice(0,500))}if(fs.existsSync("/tmp/m/"+w))for(const f of fs.readdirSync("/tmp/m/"+w).sort())console.log("SUM "+w+" "+c.createHash("sha256").update(fs.readFileSync("/tmp/m/"+w+"/"+f)).digest("hex").slice(0,20)+" "+f)}' warm
+      - name: letters and processor
+        run: |
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1; mkdir -p /tmp/m
           cat > /tmp/fonts.js <<'EOF'
           // which fonts the names on the globe are really set in, and how wide they come out
           const dir=process.argv[2]||'',L=require(dir+'lib.js');(async()=>{const p=await L.open('http://localhost:8801','/travel/',[390,844],{still:true}),c=await p.context().newCDPSession(p);await c.send('DOM.enable');await c.send('CSS.enable');const {root}=await c.send('DOM.getDocument',{depth:0}),{nodeIds}=await c.send('DOM.querySelectorAll',{nodeId:root.nodeId,selector:'.pins .pin>span:first-child'});const by={},odd={};
@@ -80,8 +113,136 @@ jobs:
           const w=await p.evaluate(()=>{const s=document.createElement('canvas').getContext('2d'),e=document.querySelector('.pins .pin>span:first-child'),cs=getComputedStyle(e);s.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const t=document.createElement('span');t.style.cssText='position:absolute;white-space:nowrap;visibility:hidden;font:'+s.font;document.body.append(t);const W=n=>{t.textContent=n;return +t.getBoundingClientRect().width.toFixed(4)};return {font:s.font,dpr:devicePixelRatio,names:['Tampa','Miami','Rocamadour','Espelette','Kyoto','Saint-Émilion','Kraków','Istanbul'].map(n=>[n,+s.measureText(n).width.toFixed(4),W(n)])}});
           console.log('FONTS '+JSON.stringify({by,odd,w}));process.exit()})()
           EOF
-          node /tmp/fonts.js "$PWD/tools/checks/"
-      - name: known
+          cat > /tmp/probe.js <<'EOF'
+          // how fast is this processor: one worker alone, then four at once (milliseconds, best of 3)
+          const {Worker,isMainThread,parentPort}=require('worker_threads');
+          const work=()=>{const t=performance.now();let a=1,x=new Float64Array(4096);for(let k=0;k<12000;k++)for(let i=0;i<4096;i++){a=Math.hypot(Math.sin(a+i),x[i])+.1;x[i]=a}return performance.now()-t};
+          if(!isMainThread)parentPort.postMessage(work());else(async()=>{const go=n=>Promise.all([...Array(n)].map(()=>new Promise(r=>new Worker(__filename).on('message',r)))),min=async n=>{const L=[];for(let i=0;i<3;i++)L.push(Math.max(...await go(n)));return Math.round(Math.min(...L))};console.log('PROBE '+JSON.stringify({one:await min(1),four:await min(4),cpu:require('os').cpus()[0].model,cpus:require('os').cpus().length,gb:Math.round(require('os').totalmem()/2**30)}))})();
+          EOF
+          node /tmp/fonts.js "$PWD/tools/checks/"; node /tmp/probe.js
+  part-6-timed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy: {fail-fast: false, matrix: {n: [1, 2]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: playwright and browser
         run: |
-          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1
-          node tools/checks/all.js http://localhost:8801 known > /tmp/known.log 2>&1 || true; grep -v "again:\|^ *node" /tmp/known.log | cut -c1-330 | tail -75
+          npm install --no-audit --no-fund --prefix "$RUNNER_WORKSPACE/.." playwright@1.63.0 && cd "$RUNNER_WORKSPACE/.." && npx playwright install --only-shell chromium
+          D=$(echo ~/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64)
+          curl -sSfo /tmp/c.zip https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux64/chrome-headless-shell-linux64.zip
+          rm -rf "$D"; unzip -q /tmp/c.zip -d "$(dirname "$D")"
+          mv "$D/chrome-headless-shell" "$D/real"; printf '#!/bin/sh\nexec "%s/real" "$@" --font-render-hinting=none\n' "$D" > "$D/chrome-headless-shell"; chmod +x "$D/chrome-headless-shell"
+      - name: cold
+        run: |
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1; mkdir -p /tmp/m
+          node tools/checks/all.js http://localhost:8801 '--these=[["front","320x640","live"],["plans","390x844"],["fans","1440x900","15"],["pinch","390x844","Kansai"],["fans","320x640","15"],["zoom","390x844","live","light","0/4"],["taps","390x844","far","4/8"],["taps","320x640","far","7/8"],["known","1920x969","wide","0/2"],["taps","320x640","far","5/8"],["taps","390x844","3560","2/4"],["taps","390x844","5200","1/4"],["taps","390x844","5200","3/4"],["still","320x640","Côte d’Azur"],["regions","390x844"],["taps","390x844","9600","2/4"],["zoom","390x844","soft","dark","3/4"],["taps","320x640","5200","1/4"],["zoom","320x640","soft","forced","2/4"],["labels","390x844","700,1300,2000,2900","2/4"],["taps","320x640","9600","0/4"],["labels","390x844","700,1300,2000,2900","1/4"],["known","390x844","florida"],["labels","390x844","5200","0/2"],["labels","390x844","3560","0/2"],["taps","390x844","visit","2/4"],["labels","390x844","4200","1/2"],["taps","390x844","visit","0/4"],["taps","320x640","visit","2/4"],["taps","320x640","visit","1/4"]]' --out=/tmp/m/cold.json  > /tmp/cold.log 2>&1 || true
+          node -e 'const fs=require("fs"),c=require("crypto");for(const w of process.argv.slice(1)){const M=JSON.parse(fs.readFileSync("/tmp/m/"+w+".json"));console.log("BOOK "+w+" "+M.ms+" "+M.jobs.length);for(const j of M.jobs){console.log("JOB "+w+"\t"+j.ms+"\t"+j.status+"\t"+JSON.stringify(j.args));if(j.status!=="ok")console.log("WHY "+JSON.stringify([j.args,j.stopped,(j.fails||[]).slice(0,2)]).slice(0,500))}if(fs.existsSync("/tmp/m/"+w))for(const f of fs.readdirSync("/tmp/m/"+w).sort())console.log("SUM "+w+" "+c.createHash("sha256").update(fs.readFileSync("/tmp/m/"+w+"/"+f)).digest("hex").slice(0,20)+" "+f)}' cold
+      - name: warm
+        run: |
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1; mkdir -p /tmp/m
+          node tools/checks/all.js http://localhost:8801 '--these=[["front","320x640","live"],["plans","390x844"],["fans","1440x900","15"],["pinch","390x844","Kansai"],["fans","320x640","15"],["zoom","390x844","live","light","0/4"],["taps","390x844","far","4/8"],["taps","320x640","far","7/8"],["known","1920x969","wide","0/2"],["taps","320x640","far","5/8"],["taps","390x844","3560","2/4"],["taps","390x844","5200","1/4"],["taps","390x844","5200","3/4"],["still","320x640","Côte d’Azur"],["regions","390x844"],["taps","390x844","9600","2/4"],["zoom","390x844","soft","dark","3/4"],["taps","320x640","5200","1/4"],["zoom","320x640","soft","forced","2/4"],["labels","390x844","700,1300,2000,2900","2/4"],["taps","320x640","9600","0/4"],["labels","390x844","700,1300,2000,2900","1/4"],["known","390x844","florida"],["labels","390x844","5200","0/2"],["labels","390x844","3560","0/2"],["taps","390x844","visit","2/4"],["labels","390x844","4200","1/2"],["taps","390x844","visit","0/4"],["taps","320x640","visit","2/4"],["taps","320x640","visit","1/4"]]' --out=/tmp/m/warm.json  > /tmp/warm.log 2>&1 || true
+          node -e 'const fs=require("fs"),c=require("crypto");for(const w of process.argv.slice(1)){const M=JSON.parse(fs.readFileSync("/tmp/m/"+w+".json"));console.log("BOOK "+w+" "+M.ms+" "+M.jobs.length);for(const j of M.jobs){console.log("JOB "+w+"\t"+j.ms+"\t"+j.status+"\t"+JSON.stringify(j.args));if(j.status!=="ok")console.log("WHY "+JSON.stringify([j.args,j.stopped,(j.fails||[]).slice(0,2)]).slice(0,500))}if(fs.existsSync("/tmp/m/"+w))for(const f of fs.readdirSync("/tmp/m/"+w).sort())console.log("SUM "+w+" "+c.createHash("sha256").update(fs.readFileSync("/tmp/m/"+w+"/"+f)).digest("hex").slice(0,20)+" "+f)}' warm
+      - name: letters and processor
+        run: |
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1; mkdir -p /tmp/m
+          cat > /tmp/fonts.js <<'EOF'
+          // which fonts the names on the globe are really set in, and how wide they come out
+          const dir=process.argv[2]||'',L=require(dir+'lib.js');(async()=>{const p=await L.open('http://localhost:8801','/travel/',[390,844],{still:true}),c=await p.context().newCDPSession(p);await c.send('DOM.enable');await c.send('CSS.enable');const {root}=await c.send('DOM.getDocument',{depth:0}),{nodeIds}=await c.send('DOM.querySelectorAll',{nodeId:root.nodeId,selector:'.pins .pin>span:first-child'});const by={},odd={};
+          for(const nodeId of nodeIds){const {fonts}=await c.send('CSS.getPlatformFontsForNode',{nodeId});for(const f of fonts){const k=f.familyName+(f.isCustomFont?' (the site’s)':' (the machine’s)');by[k]=(by[k]||0)+f.glyphCount;if(!f.isCustomFont){const {outerHTML}=await c.send('DOM.getOuterHTML',{nodeId});odd[outerHTML.replace(/<svg[\s\S]*?<\/svg>/g,'').replace(/<[^>]+>/g,'').trim()]=f.familyName}}}
+          const w=await p.evaluate(()=>{const s=document.createElement('canvas').getContext('2d'),e=document.querySelector('.pins .pin>span:first-child'),cs=getComputedStyle(e);s.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const t=document.createElement('span');t.style.cssText='position:absolute;white-space:nowrap;visibility:hidden;font:'+s.font;document.body.append(t);const W=n=>{t.textContent=n;return +t.getBoundingClientRect().width.toFixed(4)};return {font:s.font,dpr:devicePixelRatio,names:['Tampa','Miami','Rocamadour','Espelette','Kyoto','Saint-Émilion','Kraków','Istanbul'].map(n=>[n,+s.measureText(n).width.toFixed(4),W(n)])}});
+          console.log('FONTS '+JSON.stringify({by,odd,w}));process.exit()})()
+          EOF
+          cat > /tmp/probe.js <<'EOF'
+          // how fast is this processor: one worker alone, then four at once (milliseconds, best of 3)
+          const {Worker,isMainThread,parentPort}=require('worker_threads');
+          const work=()=>{const t=performance.now();let a=1,x=new Float64Array(4096);for(let k=0;k<12000;k++)for(let i=0;i<4096;i++){a=Math.hypot(Math.sin(a+i),x[i])+.1;x[i]=a}return performance.now()-t};
+          if(!isMainThread)parentPort.postMessage(work());else(async()=>{const go=n=>Promise.all([...Array(n)].map(()=>new Promise(r=>new Worker(__filename).on('message',r)))),min=async n=>{const L=[];for(let i=0;i<3;i++)L.push(Math.max(...await go(n)));return Math.round(Math.min(...L))};console.log('PROBE '+JSON.stringify({one:await min(1),four:await min(4),cpu:require('os').cpus()[0].model,cpus:require('os').cpus().length,gb:Math.round(require('os').totalmem()/2**30)}))})();
+          EOF
+          node /tmp/fonts.js "$PWD/tools/checks/"; node /tmp/probe.js
+  part-8-heaviest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy: {fail-fast: false, matrix: {n: [1, 2]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: playwright and browser
+        run: |
+          npm install --no-audit --no-fund --prefix "$RUNNER_WORKSPACE/.." playwright@1.63.0 && cd "$RUNNER_WORKSPACE/.." && npx playwright install --only-shell chromium
+          D=$(echo ~/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64)
+          curl -sSfo /tmp/c.zip https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux64/chrome-headless-shell-linux64.zip
+          rm -rf "$D"; unzip -q /tmp/c.zip -d "$(dirname "$D")"
+          mv "$D/chrome-headless-shell" "$D/real"; printf '#!/bin/sh\nexec "%s/real" "$@" --font-render-hinting=none\n' "$D" > "$D/chrome-headless-shell"; chmod +x "$D/chrome-headless-shell"
+      - name: cold
+        run: |
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1; mkdir -p /tmp/m
+          node tools/checks/all.js http://localhost:8801 '--these=[["labels","1440x900","700,1300,2000,2900","3/4"],["known","2560x1300","wide","0/2"],["taps","390x844","far","6/8"],["pinch","320x640","Kansai"],["pinch","390x844","Peru"],["still","1440x900","Kansai"],["taps","320x640","far","3/8"],["known","2560x1300","wide","1/2"],["taps","390x844","3560","0/4"],["taps","320x640","3560","1/4"],["taps","320x640","5200","2/4"],["taps","320x640","3560","0/4"],["taps","1440x900","5200","2/4"],["taps","320x640","5200","1/4"],["labels","320x640","700,1300,2000,2900","1/4"],["taps","1440x900","9600","2/4"],["taps","320x640","9600","3/4"],["still","320x640","Peru"],["labels","1440x900","7300","1/2"],["labels","320x640","7300","0/2"],["labels","390x844","9600","0/2"],["labels","320x640","4200","1/2"],["taps","320x640","visit","0/4"],["known","2560x1300","emilion"]]' --out=/tmp/m/cold.json  > /tmp/cold.log 2>&1 || true
+          node -e 'const fs=require("fs"),c=require("crypto");for(const w of process.argv.slice(1)){const M=JSON.parse(fs.readFileSync("/tmp/m/"+w+".json"));console.log("BOOK "+w+" "+M.ms+" "+M.jobs.length);for(const j of M.jobs){console.log("JOB "+w+"\t"+j.ms+"\t"+j.status+"\t"+JSON.stringify(j.args));if(j.status!=="ok")console.log("WHY "+JSON.stringify([j.args,j.stopped,(j.fails||[]).slice(0,2)]).slice(0,500))}if(fs.existsSync("/tmp/m/"+w))for(const f of fs.readdirSync("/tmp/m/"+w).sort())console.log("SUM "+w+" "+c.createHash("sha256").update(fs.readFileSync("/tmp/m/"+w+"/"+f)).digest("hex").slice(0,20)+" "+f)}' cold
+      - name: warm
+        run: |
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1; mkdir -p /tmp/m
+          node tools/checks/all.js http://localhost:8801 '--these=[["labels","1440x900","700,1300,2000,2900","3/4"],["known","2560x1300","wide","0/2"],["taps","390x844","far","6/8"],["pinch","320x640","Kansai"],["pinch","390x844","Peru"],["still","1440x900","Kansai"],["taps","320x640","far","3/8"],["known","2560x1300","wide","1/2"],["taps","390x844","3560","0/4"],["taps","320x640","3560","1/4"],["taps","320x640","5200","2/4"],["taps","320x640","3560","0/4"],["taps","1440x900","5200","2/4"],["taps","320x640","5200","1/4"],["labels","320x640","700,1300,2000,2900","1/4"],["taps","1440x900","9600","2/4"],["taps","320x640","9600","3/4"],["still","320x640","Peru"],["labels","1440x900","7300","1/2"],["labels","320x640","7300","0/2"],["labels","390x844","9600","0/2"],["labels","320x640","4200","1/2"],["taps","320x640","visit","0/4"],["known","2560x1300","emilion"]]' --out=/tmp/m/warm.json  > /tmp/warm.log 2>&1 || true
+          node -e 'const fs=require("fs"),c=require("crypto");for(const w of process.argv.slice(1)){const M=JSON.parse(fs.readFileSync("/tmp/m/"+w+".json"));console.log("BOOK "+w+" "+M.ms+" "+M.jobs.length);for(const j of M.jobs){console.log("JOB "+w+"\t"+j.ms+"\t"+j.status+"\t"+JSON.stringify(j.args));if(j.status!=="ok")console.log("WHY "+JSON.stringify([j.args,j.stopped,(j.fails||[]).slice(0,2)]).slice(0,500))}if(fs.existsSync("/tmp/m/"+w))for(const f of fs.readdirSync("/tmp/m/"+w).sort())console.log("SUM "+w+" "+c.createHash("sha256").update(fs.readFileSync("/tmp/m/"+w+"/"+f)).digest("hex").slice(0,20)+" "+f)}' warm
+      - name: letters and processor
+        run: |
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1; mkdir -p /tmp/m
+          cat > /tmp/fonts.js <<'EOF'
+          // which fonts the names on the globe are really set in, and how wide they come out
+          const dir=process.argv[2]||'',L=require(dir+'lib.js');(async()=>{const p=await L.open('http://localhost:8801','/travel/',[390,844],{still:true}),c=await p.context().newCDPSession(p);await c.send('DOM.enable');await c.send('CSS.enable');const {root}=await c.send('DOM.getDocument',{depth:0}),{nodeIds}=await c.send('DOM.querySelectorAll',{nodeId:root.nodeId,selector:'.pins .pin>span:first-child'});const by={},odd={};
+          for(const nodeId of nodeIds){const {fonts}=await c.send('CSS.getPlatformFontsForNode',{nodeId});for(const f of fonts){const k=f.familyName+(f.isCustomFont?' (the site’s)':' (the machine’s)');by[k]=(by[k]||0)+f.glyphCount;if(!f.isCustomFont){const {outerHTML}=await c.send('DOM.getOuterHTML',{nodeId});odd[outerHTML.replace(/<svg[\s\S]*?<\/svg>/g,'').replace(/<[^>]+>/g,'').trim()]=f.familyName}}}
+          const w=await p.evaluate(()=>{const s=document.createElement('canvas').getContext('2d'),e=document.querySelector('.pins .pin>span:first-child'),cs=getComputedStyle(e);s.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const t=document.createElement('span');t.style.cssText='position:absolute;white-space:nowrap;visibility:hidden;font:'+s.font;document.body.append(t);const W=n=>{t.textContent=n;return +t.getBoundingClientRect().width.toFixed(4)};return {font:s.font,dpr:devicePixelRatio,names:['Tampa','Miami','Rocamadour','Espelette','Kyoto','Saint-Émilion','Kraków','Istanbul'].map(n=>[n,+s.measureText(n).width.toFixed(4),W(n)])}});
+          console.log('FONTS '+JSON.stringify({by,odd,w}));process.exit()})()
+          EOF
+          cat > /tmp/probe.js <<'EOF'
+          // how fast is this processor: one worker alone, then four at once (milliseconds, best of 3)
+          const {Worker,isMainThread,parentPort}=require('worker_threads');
+          const work=()=>{const t=performance.now();let a=1,x=new Float64Array(4096);for(let k=0;k<12000;k++)for(let i=0;i<4096;i++){a=Math.hypot(Math.sin(a+i),x[i])+.1;x[i]=a}return performance.now()-t};
+          if(!isMainThread)parentPort.postMessage(work());else(async()=>{const go=n=>Promise.all([...Array(n)].map(()=>new Promise(r=>new Worker(__filename).on('message',r)))),min=async n=>{const L=[];for(let i=0;i<3;i++)L.push(Math.max(...await go(n)));return Math.round(Math.min(...L))};console.log('PROBE '+JSON.stringify({one:await min(1),four:await min(4),cpu:require('os').cpus()[0].model,cpus:require('os').cpus().length,gb:Math.round(require('os').totalmem()/2**30)}))})();
+          EOF
+          node /tmp/fonts.js "$PWD/tools/checks/"; node /tmp/probe.js
+  part-8-timed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy: {fail-fast: false, matrix: {n: [1, 2]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: playwright and browser
+        run: |
+          npm install --no-audit --no-fund --prefix "$RUNNER_WORKSPACE/.." playwright@1.63.0 && cd "$RUNNER_WORKSPACE/.." && npx playwright install --only-shell chromium
+          D=$(echo ~/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64)
+          curl -sSfo /tmp/c.zip https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux64/chrome-headless-shell-linux64.zip
+          rm -rf "$D"; unzip -q /tmp/c.zip -d "$(dirname "$D")"
+          mv "$D/chrome-headless-shell" "$D/real"; printf '#!/bin/sh\nexec "%s/real" "$@" --font-render-hinting=none\n' "$D" > "$D/chrome-headless-shell"; chmod +x "$D/chrome-headless-shell"
+      - name: cold
+        run: |
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1; mkdir -p /tmp/m
+          node tools/checks/all.js http://localhost:8801 '--these=[["fans","1440x900","15"],["pinch","390x844","Kansai"],["fans","320x640","15"],["fans","390x844","15"],["still","390x844","Kansai"],["taps","390x844","far","3/8"],["story","320x640"],["taps","390x844","far","0/8"],["taps","390x844","3560","1/4"],["taps","390x844","5200","1/4"],["taps","390x844","5200","3/4"],["taps","390x844","5200","2/4"],["taps","390x844","5200","0/4"],["taps","320x640","9600","2/4"],["taps","390x844","9600","0/4"],["taps","390x844","9600","1/4"],["known","320x640","florida"],["zoom","320x640","soft","light","0/4"],["labels","390x844","5200","0/2"],["labels","390x844","4200","1/2"],["taps","390x844","visit","0/4"],["labels","320x640","4200","0/2"],["labels","320x640","5200","1/2"]]' --out=/tmp/m/cold.json  > /tmp/cold.log 2>&1 || true
+          node -e 'const fs=require("fs"),c=require("crypto");for(const w of process.argv.slice(1)){const M=JSON.parse(fs.readFileSync("/tmp/m/"+w+".json"));console.log("BOOK "+w+" "+M.ms+" "+M.jobs.length);for(const j of M.jobs){console.log("JOB "+w+"\t"+j.ms+"\t"+j.status+"\t"+JSON.stringify(j.args));if(j.status!=="ok")console.log("WHY "+JSON.stringify([j.args,j.stopped,(j.fails||[]).slice(0,2)]).slice(0,500))}if(fs.existsSync("/tmp/m/"+w))for(const f of fs.readdirSync("/tmp/m/"+w).sort())console.log("SUM "+w+" "+c.createHash("sha256").update(fs.readFileSync("/tmp/m/"+w+"/"+f)).digest("hex").slice(0,20)+" "+f)}' cold
+      - name: warm
+        run: |
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1; mkdir -p /tmp/m
+          node tools/checks/all.js http://localhost:8801 '--these=[["fans","1440x900","15"],["pinch","390x844","Kansai"],["fans","320x640","15"],["fans","390x844","15"],["still","390x844","Kansai"],["taps","390x844","far","3/8"],["story","320x640"],["taps","390x844","far","0/8"],["taps","390x844","3560","1/4"],["taps","390x844","5200","1/4"],["taps","390x844","5200","3/4"],["taps","390x844","5200","2/4"],["taps","390x844","5200","0/4"],["taps","320x640","9600","2/4"],["taps","390x844","9600","0/4"],["taps","390x844","9600","1/4"],["known","320x640","florida"],["zoom","320x640","soft","light","0/4"],["labels","390x844","5200","0/2"],["labels","390x844","4200","1/2"],["taps","390x844","visit","0/4"],["labels","320x640","4200","0/2"],["labels","320x640","5200","1/2"]]' --out=/tmp/m/warm.json  > /tmp/warm.log 2>&1 || true
+          node -e 'const fs=require("fs"),c=require("crypto");for(const w of process.argv.slice(1)){const M=JSON.parse(fs.readFileSync("/tmp/m/"+w+".json"));console.log("BOOK "+w+" "+M.ms+" "+M.jobs.length);for(const j of M.jobs){console.log("JOB "+w+"\t"+j.ms+"\t"+j.status+"\t"+JSON.stringify(j.args));if(j.status!=="ok")console.log("WHY "+JSON.stringify([j.args,j.stopped,(j.fails||[]).slice(0,2)]).slice(0,500))}if(fs.existsSync("/tmp/m/"+w))for(const f of fs.readdirSync("/tmp/m/"+w).sort())console.log("SUM "+w+" "+c.createHash("sha256").update(fs.readFileSync("/tmp/m/"+w+"/"+f)).digest("hex").slice(0,20)+" "+f)}' warm
+      - name: letters and processor
+        run: |
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1; mkdir -p /tmp/m
+          cat > /tmp/fonts.js <<'EOF'
+          // which fonts the names on the globe are really set in, and how wide they come out
+          const dir=process.argv[2]||'',L=require(dir+'lib.js');(async()=>{const p=await L.open('http://localhost:8801','/travel/',[390,844],{still:true}),c=await p.context().newCDPSession(p);await c.send('DOM.enable');await c.send('CSS.enable');const {root}=await c.send('DOM.getDocument',{depth:0}),{nodeIds}=await c.send('DOM.querySelectorAll',{nodeId:root.nodeId,selector:'.pins .pin>span:first-child'});const by={},odd={};
+          for(const nodeId of nodeIds){const {fonts}=await c.send('CSS.getPlatformFontsForNode',{nodeId});for(const f of fonts){const k=f.familyName+(f.isCustomFont?' (the site’s)':' (the machine’s)');by[k]=(by[k]||0)+f.glyphCount;if(!f.isCustomFont){const {outerHTML}=await c.send('DOM.getOuterHTML',{nodeId});odd[outerHTML.replace(/<svg[\s\S]*?<\/svg>/g,'').replace(/<[^>]+>/g,'').trim()]=f.familyName}}}
+          const w=await p.evaluate(()=>{const s=document.createElement('canvas').getContext('2d'),e=document.querySelector('.pins .pin>span:first-child'),cs=getComputedStyle(e);s.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const t=document.createElement('span');t.style.cssText='position:absolute;white-space:nowrap;visibility:hidden;font:'+s.font;document.body.append(t);const W=n=>{t.textContent=n;return +t.getBoundingClientRect().width.toFixed(4)};return {font:s.font,dpr:devicePixelRatio,names:['Tampa','Miami','Rocamadour','Espelette','Kyoto','Saint-Émilion','Kraków','Istanbul'].map(n=>[n,+s.measureText(n).width.toFixed(4),W(n)])}});
+          console.log('FONTS '+JSON.stringify({by,odd,w}));process.exit()})()
+          EOF
+          cat > /tmp/probe.js <<'EOF'
+          // how fast is this processor: one worker alone, then four at once (milliseconds, best of 3)
+          const {Worker,isMainThread,parentPort}=require('worker_threads');
+          const work=()=>{const t=performance.now();let a=1,x=new Float64Array(4096);for(let k=0;k<12000;k++)for(let i=0;i<4096;i++){a=Math.hypot(Math.sin(a+i),x[i])+.1;x[i]=a}return performance.now()-t};
+          if(!isMainThread)parentPort.postMessage(work());else(async()=>{const go=n=>Promise.all([...Array(n)].map(()=>new Promise(r=>new Worker(__filename).on('message',r)))),min=async n=>{const L=[];for(let i=0;i<3;i++)L.push(Math.max(...await go(n)));return Math.round(Math.min(...L))};console.log('PROBE '+JSON.stringify({one:await min(1),four:await min(4),cpu:require('os').cpus()[0].model,cpus:require('os').cpus().length,gb:Math.round(require('os').totalmem()/2**30)}))})();
+          EOF
+          node /tmp/fonts.js "$PWD/tools/checks/"; node /tmp/probe.js
