@@ -34,7 +34,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/book"
           python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &
           curl -sSf --retry 20 --retry-delay 1 --retry-connrefused -o /dev/null http://localhost:8801/travel/
-          node tools/checks/all.js http://localhost:8801 --shard=${{ matrix.part == 4 && 5 || matrix.part }}/8 --out="$RUNNER_TEMP/book/part-${{ matrix.part }}.json"
+          node tools/checks/all.js http://localhost:8801 --shard=${{ matrix.part }}/8 --out="$RUNNER_TEMP/book/part-${{ matrix.part }}.json"
       - name: the book
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
