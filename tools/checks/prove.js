@@ -18,6 +18,6 @@ const go=(dir,name)=>new Promise(done=>{const rec=path.join(keep,name),book=rec+
     let eq='nothing measured';if(fs.existsSync(run.old.rec)&&fs.readdirSync(run.old.rec).length){try{eq=execFileSync(process.execPath,[path.join(__dirname,'equal.js'),run.old.rec,run.new.rec,opt.pixels||'0'],{encoding:'utf8',maxBuffer:1e8})}catch(e){eq=e.stdout;if(!opt.spoilt)say('not the same measured')}eq=eq.trim().split('\n').slice(-4).map(s=>s.slice(0,260)).join('\n    ')}
     const n=j=>[...j.values()],bad=j=>n(j).filter(x=>x.status!=='ok').length,work=j=>Math.round(n(j).reduce((s,x)=>s+(x.ms||0),0)/1000);
     console.log(`  round ${r+1}: older ${A.size} checks, ${bad(A)} failed, ${Math.round(run.old.s)} s (${work(A)} s of work); newer ${B.size} checks, ${bad(B)} failed, ${Math.round(run.new.s)} s (${work(B)} s of work); ${odd-from} differences\n    ${eq}`);if(opt.spoilt&&!bad(A))say('nothing was wrong with it')}
-  const mid=L=>[...L].sort((a,b)=>a-b)[L.length>>1];console.log(`  time: older ${mid(sum.old).toFixed(0)} s, newer ${mid(sum.new).toFixed(0)} s, ${(mid(sum.new)/mid(sum.old)).toFixed(2)} of it; kept in ${keep}`);
+  const mid=L=>L.reduce((a,b)=>a+b,0)/L.length;console.log(`  time: older ${mid(sum.old).toFixed(0)} s, newer ${mid(sum.new).toFixed(0)} s, ${(mid(sum.new)/mid(sum.old)).toFixed(2)} of it; kept in ${keep}`);
   console.log(`${odd?'FAILED':'ok'}  prove: ${opt.rounds||1} rounds${odd?`, ${odd} differences`:''}`);process.exit(odd?1:0);
 })().catch(e=>{console.log(`  stopped: ${e.message}\nFAILED  prove`);process.exit(1)});

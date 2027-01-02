@@ -47,7 +47,7 @@ async function goTo(page,v,R){
 const settle=async page=>{const ok=await page.evaluate(async still=>{if(still)return sim.settle();let was='';const t=performance.now();for(;;){const is=__night.claims().sig;if(is===was&&!__night.busy)return true;if(performance.now()-t>7000)return false;was=is;await new Promise(r=>setTimeout(r,__night.cam.R<7000?450:200))}},!!page.still);if(!ok)throw Error('it did not come to rest in 7 seconds')};
 /* Which of a check's cases to look at: every one of its part, or the one asked for. */
 const mine=(list,i0,of,nameOf)=>{const near=opt.near&&opt.near.split('|'),L=list.map((x,i)=>[i,x]).filter(([i,x])=>i%of===i0&&(!near||near.includes(nameOf(x).split('@')[0])));if(!opt.case)return L;const k=L.findIndex(([,x])=>nameOf(x)===opt.case);if(k<0)throw Error(`there is no ${opt.case} in this part`);return L.slice(Math.max(0,k-(+opt.lead||0)),k+1)};
-const again=name=>`node ${require('path').relative(process.cwd(),process.argv[1])} ${all.filter(a=>!/^--(case|lead|record)/.test(a)).map(a=>/[^\w./:=,-]/.test(a)?JSON.stringify(a):a).join(' ')} --case=${JSON.stringify(name)} --lead=1`;
+const again=(name,file,from)=>`node ${file?`tools/checks/${file}.js`:require('path').relative(process.cwd(),process.argv[1])} ${(from||all).filter(a=>!/^--(case|lead|record)/.test(a)).map(a=>/[^\w./:=,-]/.test(a)?JSON.stringify(a):a).join(' ')} --case=${JSON.stringify(name)} --lead=1`;
 const record=v=>{if(opt.record)views.push(v)},count=o=>Object.assign(report.counts,o);
 function finish(name,n,why){report.ms=Date.now()-T0;report.name=name;report.ok=!n;report.clock=real()?'real':'own';if(why)report.stopped=why;for(const l of report.logs||[]){report.plans.fresh+=l.fresh||0;report.plans.kept+=l.kept||0;for(const k of l.keys||[])if(!report.plans.keys.includes(k.slice(0,12)))report.plans.keys.push(k.slice(0,12))}delete report.logs;
   for(const r of [...new Set(report.repro)].slice(0,3))console.log('  again: '+r);
@@ -58,4 +58,4 @@ const run=(name,check)=>{
   let why;check(fail).then(()=>fails.length,e=>{why=e.message.slice(0,300);console.log('  stopped: '+why);if(now.at)report.repro.push(again(now.at));return -1}).then(async n=>{finish(name,n,why);console.log(`${n?'FAILED':'ok'}  ${name}${n>0?`: ${n}`:''}`);await browser?.close();process.exit(n?1:0)});
 };
 const now={at:null}; // the case in hand, for when a check breaks down in the middle of it
-module.exports={size,open,places,goTo,settle,wait,run,args,opt,mine,record,count,plansFor,finish,report,now,crowded,CROWD};
+module.exports={again,size,open,places,goTo,settle,wait,run,args,opt,mine,record,count,plansFor,finish,report,now,crowded,CROWD};
