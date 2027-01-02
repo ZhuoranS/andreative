@@ -39,7 +39,8 @@ const stood=async([name,text,says],dir)=>{const own=fs.mkdtempSync(path.join(os.
   const jobs=JSON.parse(fs.readFileSync(own+'/last.json','utf8')).jobs;fs.rmSync(own,{recursive:true});const fine=says?code===1&&says.test(out)&&jobs.every(j=>j.status==='failed'):code===0&&jobs.every(j=>j.status==='ok');return [fine,`all.js, ${name}: ${code?'fails':'passes'}`,out]};
 /* A worker is known by all it brings in: two that differ only there are not the same. */
 const brought=async()=>{const site=g=>async u=>({'http://x/a.js':`importScripts('/g.js');1`,'http://x/g.js':`importScripts("/h.js")`,'http://x/h.js':g})[u],key=async g=>kept.keyOf(await kept.whole('http://x/a.js',site(g)),'{}','v');let odd='';try{await kept.whole('http://x/a.js',async()=>'importScripts(more)')}catch(e){odd=e.message}
-  return [await key('2')!==await key('3')&&await key('2')===await key('2')&&/cannot tell/.test(odd),'kept plans, a file the worker brings in is changed: they are found anew','']};
+  const named=(n,g)=>kept.whole(`http://x/names-${n}.js`,async u=>u.includes('place')?g:`importScripts('/place-${n}.js');1`).then(t=>kept.keyOf(t,'{}','v'));
+  return [await key('2')!==await key('3')&&await key('2')===await key('2')&&/cannot tell/.test(odd)&&await named(4,'a')===await named(5,'a')&&await named(4,'a')!==await named(4,'b'),'kept plans, a file the worker brings in is changed: they are found anew, and not if it is only numbered anew','']};
 (async()=>{
   const page=await open(origin,'/travel/',[1440,900]),all=await places(page),order=await page.evaluate(()=>__night.nodes.flatMap(n=>!n.kids.length||n.whole?[n.name]:[]));await page.context().browser().close();
   const at=(name,how)=>{const L=how?order:all.map(a=>a[0]),i=L.indexOf(name);if(i<0)throw Error('no '+name);return `${i}/${L.length}`};
