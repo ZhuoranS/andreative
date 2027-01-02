@@ -1,0 +1,80 @@
+# Temporary: how fast are GitHub's runners, and how long do they take to get ready? Only measures, on this branch; taken away again afterwards. Nothing is divided up and nothing depends on it.
+name: measure runners
+on:
+  push:
+    branches: [claude/affectionate-davinci-dvgvwi]
+    paths: [.github/workflows/measure-runners.yml]
+permissions:
+  contents: read
+jobs:
+  ready:
+    strategy: {fail-fast: false, matrix: {n: [1, 2, 3, 4, 5]}}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: browsers kept from before
+        id: kept
+        uses: actions/cache@v4
+        with: {path: ~/.cache/ms-playwright, key: playwright-1.63.0-shell}
+      - name: playwright
+        run: npm install --no-audit --no-fund --prefix "$RUNNER_WORKSPACE/.." playwright@1.63.0
+      - name: browser
+        run: cd "$RUNNER_WORKSPACE/.." && npx playwright install --only-shell chromium
+      - name: first page
+        run: |
+          python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &
+          sleep 1; node tools/checks/labels.js http://localhost:8801 390x844 5200 0/4
+      - name: processor
+        run: |
+          cat > "$RUNNER_TEMP/probe.js" <<'EOF'
+          // how fast is this processor: one worker alone, then four at once (milliseconds, best of 3)
+          const {Worker,isMainThread,parentPort}=require('worker_threads');
+          const work=()=>{const t=performance.now();let a=1,x=new Float64Array(4096);for(let k=0;k<12000;k++)for(let i=0;i<4096;i++){a=Math.hypot(Math.sin(a+i),x[i])+.1;x[i]=a}return performance.now()-t};
+          if(!isMainThread)parentPort.postMessage(work());else(async()=>{const go=n=>Promise.all([...Array(n)].map(()=>new Promise(r=>new Worker(__filename).on('message',r)))),min=async n=>{const L=[];for(let i=0;i<3;i++)L.push(Math.max(...await go(n)));return Math.round(Math.min(...L))};console.log('PROBE '+JSON.stringify({one:await min(1),four:await min(4),cpu:require('os').cpus()[0].model,cpus:require('os').cpus().length,gb:Math.round(require('os').totalmem()/2**30)}))})();
+          EOF
+          node "$RUNNER_TEMP/probe.js"
+  whole:
+    strategy: {fail-fast: false, matrix: {n: [1, 2, 3]}}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: browsers kept from before
+        id: kept
+        uses: actions/cache@v4
+        with: {path: ~/.cache/ms-playwright, key: playwright-1.63.0-shell}
+      - name: playwright
+        run: npm install --no-audit --no-fund --prefix "$RUNNER_WORKSPACE/.." playwright@1.63.0
+      - name: browser
+        run: cd "$RUNNER_WORKSPACE/.." && npx playwright install --only-shell chromium
+      - name: first page
+        run: |
+          python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &
+          sleep 1; node tools/checks/labels.js http://localhost:8801 390x844 5200 0/4
+      - name: processor
+        run: |
+          cat > "$RUNNER_TEMP/probe.js" <<'EOF'
+          // how fast is this processor: one worker alone, then four at once (milliseconds, best of 3)
+          const {Worker,isMainThread,parentPort}=require('worker_threads');
+          const work=()=>{const t=performance.now();let a=1,x=new Float64Array(4096);for(let k=0;k<12000;k++)for(let i=0;i<4096;i++){a=Math.hypot(Math.sin(a+i),x[i])+.1;x[i]=a}return performance.now()-t};
+          if(!isMainThread)parentPort.postMessage(work());else(async()=>{const go=n=>Promise.all([...Array(n)].map(()=>new Promise(r=>new Worker(__filename).on('message',r)))),min=async n=>{const L=[];for(let i=0;i<3;i++)L.push(Math.max(...await go(n)));return Math.round(Math.min(...L))};console.log('PROBE '+JSON.stringify({one:await min(1),four:await min(4),cpu:require('os').cpus()[0].model,cpus:require('os').cpus().length,gb:Math.round(require('os').totalmem()/2**30)}))})();
+          EOF
+          node "$RUNNER_TEMP/probe.js"
+      - name: all checks, nothing kept
+        run: |
+          python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &
+          sleep 1; node tools/checks/all.js http://localhost:8801 --out=$RUNNER_TEMP/m/cold.json > $RUNNER_TEMP/cold.log 2>&1 || true; tail -40 $RUNNER_TEMP/cold.log
+      - name: all checks, spots kept
+        run: |
+          python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &
+          sleep 1; node tools/checks/all.js http://localhost:8801 --out=$RUNNER_TEMP/m/warm.json --record=$RUNNER_TEMP/m/warm > $RUNNER_TEMP/warm.log 2>&1 || true; tail -40 $RUNNER_TEMP/warm.log
+      - name: how long each took
+        run: |
+          node -e 'for(const w of ["cold","warm"]){const M=JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP+"/m/"+w+".json"));console.log("BOOK "+w+" "+M.ms+" "+M.jobs.length);for(const j of M.jobs)console.log("JOB "+w+"\t"+j.ms+"\t"+j.status+"\t"+JSON.stringify(j.args))}'
+      - uses: actions/upload-artifact@v4
+        with: {name: 'measured-${{ matrix.n }}', path: '${{ runner.temp }}/m', retention-days: 3}
