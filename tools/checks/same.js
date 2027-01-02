@@ -8,9 +8,10 @@ async function film(clock){ // runs in the page
   const N=__night,sky=document.querySelector('.sky'),W=innerWidth,H=innerHeight,C0=await clock();
   addEventListener('click',e=>{if(e.target.closest?.('a[href]'))e.preventDefault()}); // a published place is a link: it is pressed like the others, but the film goes on
   dispatchEvent(new Event('resize')); // at rest the earth is drawn on every other frame, and which one would hang on the moment this clock took over: this has the page begin again
+  const kinds=e=>[...e.classList].sort().join(' '); // in whatever order they were given: it means nothing to a browser
   const out=[],rec=()=>{const L=[];for(const n of N.nodes){if(!n.o)continue;const e=n.el,s=n.tag||(n.kids.length?null:e.firstElementChild);
-      L.push([n.kids.length?'#'+e.getAttribute('aria-label').slice(0,60):n.name,e.className,e.style.cssText,e.tabIndex,e.getAttribute('aria-hidden')||'',s?s.className+' '+s.style.cssText+' k'+(s.k||0)+' h'+(s.hopped||0):'',n.line?n.line.style.cssText:'',n.named?1:0].join('|'))}
-    for(const r of N.reels)L.push('story|'+r.pin.className+'|'+r.pin.style.cssText+'|'+r.pin.tabIndex);
+      L.push([n.kids.length?'#'+e.getAttribute('aria-label').slice(0,60):n.name,kinds(e),e.style.cssText,e.tabIndex,e.getAttribute('aria-hidden')||'',s?kinds(s)+' '+s.style.cssText+' k'+(s.k||0)+' h'+(s.hopped||0):'',n.line?n.line.style.cssText:'',n.named?1:0].join('|'))}
+    for(const r of N.reels)L.push('story|'+kinds(r.pin)+'|'+r.pin.style.cssText+'|'+r.pin.tabIndex);
     L.push('R'+N.cam.R.toFixed(3)+' said:'+(document.querySelector('.sky [role=status]')?.textContent||''));return L};
   const step=async(n,act)=>{for(let i=0;i<n;i++){act?.(i/n,i);await C0.tick(i);out.push(rec())}};
   const held=()=>{const C=N.claims();out.push(C.M.map(m=>(m.el.getAttribute('aria-label')||'').slice(0,40)+' '+(m.box?[m.box.a,m.box.t]:'none')))};
