@@ -1,0 +1,20 @@
+/* Without WebGL there is a picture of the earth at first, and a moment later the globe that can turn (globe-soft-N.js). Whoever presses the + before that one has come still gets to the nearest place: the flight goes on when it arrives, and does not end over open sea.
+   The file is held back until so long after the press, and then, once nothing moves any more, the middle of the screen has to be where it is for somebody who waited for the file: within a degree of a place, with a name up.
+     node late.js http://localhost:8801 390x844 */
+const {launch}=require('./browser.js'),{size,unpainted,run,args:[origin,wh],count}=require('./lib.js'),[w,h]=size(wh),SEA=1;
+run(`late ${wh}`,async fail=>{
+  const b=await launch({args:['--disable-gpu','--disable-software-rasterizer']}),presses=w<360?2:1; // on the narrowest the first press only brings the delta nearer, and leaves it where it is
+  const one=async(ms,saving)=>{const c=await b.newContext({viewport:{width:w,height:h},hasTouch:w<900,isMobile:w<900}),p=await c.newPage();p.on('pageerror',e=>fail('error on the page: '+e.message));let go;const gate=new Promise(r=>go=r);
+    if(saving)await p.addInitScript(()=>Object.defineProperty(Navigator.prototype,'connection',{get:()=>({saveData:true})})); // then the file is only sent for at the first touch
+    await p.route(/insights|names-\d+\.js/,r=>r.abort()); // the spots for the names at the closest are not asked for: nobody gets that near
+    await unpainted(p);await p.route(/globe-soft-\d+\.js/,async r=>{await gate;await r.fallback()});await p.goto(origin+'/travel/?globe=peek');
+    await p.waitForFunction(()=>window.__night&&__night.nodes.length&&document.documentElement.classList.contains('flat'),null,{timeout:30000});await p.waitForTimeout(1200);
+    const come=()=>p.waitForFunction(()=>document.documentElement.classList.contains('soft'),null,{timeout:30000});if(ms===null){go();await come();await p.waitForTimeout(600)}
+    const at=await p.evaluate(()=>{const r=document.querySelector('.lens .in').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]});for(let i=0;i<presses;i++){if(i)await p.waitForTimeout(250);await (w<900?p.touchscreen.tap(...at):p.mouse.click(...at))}
+    if(ms!==null){await p.waitForTimeout(ms);if(await p.evaluate(()=>document.documentElement.classList.contains('soft')))fail('the globe was there before it was let in');go();await come()}
+    const r=await p.evaluate(async()=>{const N=__night,D=Math.PI/180,where=()=>[...N.cam.F,N.cam.R].map(x=>x.toFixed(3)).join();let was='',same=0;for(let i=0;i<60&&same<4;i++){await new Promise(r=>setTimeout(r,200));const is=where();same=is===was?same+1:0;was=is}
+      const F=N.cam.F,[off,name]=N.nodes.filter(n=>!n.kids.length).map(n=>[Math.acos(Math.min(1,n.v[0]*F[0]+n.v[1]*F[1]+n.v[2]*F[2]))/D,n.name]).sort((a,b)=>a[0]-b[0])[0],seen=e=>{let k=1;for(let x=e;x&&x!==document.documentElement;x=x.parentElement){const c=getComputedStyle(x);if(x===e&&c.visibility==='hidden')return 0;k*=+c.opacity}return k};
+      return {rest:same>=4,off:+off.toFixed(1),name,R:Math.round(N.cam.R),middle:[Math.asin(F[2])/D,Math.atan2(F[1],F[0])/D].map(x=>Math.round(x)).join(', '),up:[...document.querySelectorAll('.pins .pin')].filter(e=>e.firstElementChild&&seen(e.firstElementChild)>.5).length}});await c.close();return r};
+  const first=await one(null),T={cases:1,off:[first.off]};if(!first.rest||first.off>SEA)fail(`there in time: ${first.off}° from ${first.name}, the nearest place, at ${first.middle}`);
+  await Promise.all([[0],[150],[900],[100,true]].map(async([ms,saving])=>{const r=await one(ms,saving),who=`${ms} ms late${saving?', and asked for at the first touch':''}`;T.cases++;T.off.push(r.off);if(!r.rest)fail(`${who}: it did not come to rest`);if(r.off>SEA)fail(`${who}: open sea at ${r.middle}, ${r.off}° from ${r.name}`);if(!r.up)fail(`${who}: no name up`);if(Math.abs(r.R/first.R-1)>.1)fail(`${who}: as near as ${r.R}, and not ${first.R}`)}));
+  count(T);console.log(`  ${wh} ${JSON.stringify(T)}`);await b.close()});

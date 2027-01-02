@@ -1,7 +1,7 @@
 /* What is known to be less than it should be, and a few places that are easily upset, held to exactly what they were at known.at in known.json. It is no licence: nothing may join these lists, and nothing may leave
    them unnoticed either; whoever mends one writes the lists anew (--write), and the change shows in the commit.
-     wide       on very wide screens some names touch, and at one height Saint-Émilion goes without: every view where they do, and which
-     dots       on the narrowest phones a place among others can be a dot without a name until it is brought to the middle: which, view by view
+     wide       on very wide screens names used to touch, and at one height Saint-Émilion went without. Since journal-46.js they are given another spot (Place.mended), and these lists are empty: whatever turns up in them is new
+     dots       on the narrowest phones a place among others can be a dot without a name until it is brought to the middle, where there is no room for the name anywhere on the screen: which, view by view
      florida    Tampa and the four places of the Florida Gulf Coast, from afar and near to: every mark there is to see, to the pixel
      emilion    Saint-Émilion and its neighbours, the same
      node known.js http://localhost:8801 2560x1300 wide [part/of] [--write=file]     --write puts what is found in a file (one for all: known.json) in place of what was there */

@@ -1,9 +1,7 @@
 /* Where names go, asked without a browser: place-*.js is given a mark and its surroundings, and its answers are compared with what they should be. It also has to leave what it is given as it was.
      node place.js http://localhost:8801 */
-const vm=require('vm'),{run,args,count}=require('./lib.js'),[origin]=args;
-run('place',async fail=>{
-  const get=async u=>{const r=await fetch(new URL(u,origin));if(!r.ok)throw Error(`${u}: ${r.status}`);return r.text()},file=/\/travel\/assets\/place-\d+\.js/.exec(await get('/travel/'))?.[0];if(!file)throw Error('the page brings no place-*.js');
-  const self={};vm.runInNewContext(await get(file),{self,Math,Object});const P=self.Place;let n=0;
+const vm=require('vm');
+const rules=(P,fail)=>{let n=0;
   const still=o=>{if(o&&typeof o==='object'&&!Object.isFrozen(o)){Object.freeze(o);Object.values(o).forEach(still)}return o},plain=o=>JSON.parse(JSON.stringify(o)),
     is=(what,got,want)=>{n++;const a=plain(got),off=Object.keys(want).filter(k=>JSON.stringify(a[k])!==JSON.stringify(want[k]));if(off.length)fail(`${what}: ${off.map(k=>`${k} is ${JSON.stringify(a[k])}, not ${JSON.stringify(want[k])}`).join(', ')}`)};
   /* planned */
@@ -40,5 +38,20 @@ run('place',async fail=>{
     const many=cluster(24),all=ask(many),slow=ask(many,{pace:5});is('twenty-four: no more than there are seats',{seats:all.memory.who.length<=18,tries:all.memory.past.tries>7&&all.memory.past.tries<=64,lone:lone(all)},{seats:true,tries:true,lone:true});
     is('and when time runs out',{fewer:slow.memory.past.tries<all.memory.past.tries&&slow.memory.past.tries<=4,some:slow.seats.length>0,lone:lone(slow)},{fewer:true,some:true,lone:true});is('the same question, the same answer',{same:JSON.stringify(ask(many).seats)===JSON.stringify(all.seats)},{same:true});
     const lead=few[2];is('the place in hand is always named',{has:ask(few,{lead,taken:[{a:0,b:1440,t:0,u:900,m:{}}]}).seats.map(s=>s.n.name)},{has:['p2']})}
-  count({answers:n});
-});
+  /* mended: who does not keep to the plan, and where he goes */
+  {const mark=(name,x,y,more)=>({name,x,y,w:60,kind:'saved',...more}),at=(l,x=0,y=0)=>({id:[l,x,y].join(),l,x,y,a:l?-74:10,b:l?-10:74,t:-9,u:9,line:false,art:false}),edge=(n,c)=>Math.min(n.x+c.a,n.y+c.t,400-n.x-c.b,400-n.y-c.u)>=1?1:0,
+      got=(L,more)=>{const q=P.mended(still(L),{W:400,H:400,seen:edge,art:()=>null,walls:still([]),row:0,cut:false,bare:60,...more});return Object.fromEntries([...q].map(([n,c])=>[n.name,c&&{l:c.l,at:{a:n.x+c.a,b:n.x+c.b,t:n.y+c.t,u:n.y+c.u}}]))},
+      A=mark('A',200,200),B=mark('B',232,213),C=mark('C',60,60),E=mark('E',380,100),near=mark('D',240,202);
+    is('two far apart keep to the plan',{n:Object.keys(got([{n:A,x:200,y:200,c:at(0)},{n:C,x:60,y:60,c:at(0)}])).length},{n:0});
+    {const q=got([{n:A,x:200,y:200,c:at(0)},{n:B,x:232,y:213,c:at(0)}]);is('of two that touch the later one moves, and touches no more',{who:Object.keys(q),free:!P.over(q.B.at,{a:210,b:274,t:191,u:209}),dot:!(200>q.B.at.a&&200<q.B.at.b&&200>q.B.at.t&&200<q.B.at.u)},{who:['B'],free:true,dot:true})}
+    {const q=got([{n:A,x:200,y:200,c:at(0)},{n:near,x:240,y:202,c:at(1)}]);is('a name on a dot moves off it',{some:Object.keys(q).length>0},{some:true})}
+    {const q=got([{n:A,x:200,y:200,c:null}]);is('a place without a spot gets the nearest',{l:q.A?.l},{l:0})}
+    is('unless it is to keep to what it has',got([{n:A,x:200,y:200,c:null,keep:true}]),{});
+    is('cut off by the edge, where that is not to be mended',got([{n:E,x:380,y:100,c:at(0)}]),{});is('and where it is',{l:got([{n:E,x:380,y:100,c:at(0)}],{cut:true}).E?.l},{l:1});
+    is('nothing but walls: it does without',got([{n:A,x:200,y:200,c:at(0)},{n:B,x:202,y:200,c:at(0)}],{walls:still([{a:0,b:400,t:0,u:400}])}),{B:null});
+    {const many=Array.from({length:9},(_,i)=>({n:mark('m'+i,130+i*16,190+i%3*14),x:130+i*16,y:190+i%3*14,c:null})),q=Object.values(got(many)).filter(Boolean).map(c=>c.at);is('nine in a heap: nobody on anybody',{up:q.length,lone:q.every((a,i)=>q.every((b,k)=>k===i||!P.over(a,b)))},{up:9,lone:true})}}
+  return n};
+module.exports={rules}; // replay.js asks them too, each time a file is saved
+if(require.main===module){const {run,args:[origin],count}=require('./lib.js');run('place',async fail=>{
+  const get=async u=>{const r=await fetch(new URL(u,origin));if(!r.ok)throw Error(`${u}: ${r.status}`);return r.text()},file=/\/travel\/assets\/place-\d+\.js/.exec(await get('/travel/'))?.[0];if(!file)throw Error('the page brings no place-*.js');
+  const self={};vm.runInNewContext(await get(file),{self,Math,Object});count({answers:rules(self.Place,fail)})})}

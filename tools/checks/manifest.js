@@ -9,7 +9,7 @@ const everything=()=>{const jobs=[],add=(...j)=>jobs.push(j.map(String));
   for(const s of SIZES){
     for(const p of parts(2))for(const R of [9600,7300,5200,4200,3560])add('labels',s,R,p);for(const p of parts(4))add('labels',s,'700,1300,2000,2900',p);
     for(const p of parts(4))for(const R of [9600,5200,3560,'visit'])add('taps',s,R,p);for(const p of parts(8))add('taps',s,'far',p);
-    for(const how of ['live','soft','still','plain'])add('front',s,how);for(const [i,c] of ['light','dark','forced','dark'].entries())add('zoom',s,'soft',c,`${i}/4`);add('zoom',s,'still','dark');add('zoom',s,'live','light','0/4');add('regions',s);add('fans',s,15);for(const r of FAMED)add('still',s,r);
+    for(const how of ['live','soft','still','plain'])add('front',s,how);for(const [i,c] of ['light','dark','forced','dark'].entries())add('zoom',s,'soft',c,`${i}/4`);add('zoom',s,'still','dark');add('zoom',s,'live','light','0/4');add('regions',s);add('fans',s,15);for(const r of FAMED)add('still',s,r);add('late',s);
   }
   add('labels','1920x1080','3560,4200','0/2'); // the names of a wider screen are worked out with other room
   for(const s of ['2560x1440','2560x1300','1728x1000','1920x969'])for(const p of parts(2))add('known',s,'wide',p);for(const p of parts(2))add('known',SMALL,'dots',p);for(const s of SIZES)add('known',s,'florida');for(const s of [WIDE,'2560x1300'])add('known',s,'emilion'); // no better and no worse than it was
@@ -19,7 +19,7 @@ const id=a=>a.join(' ');let kept=null;const manifest=()=>kept??=JSON.parse(fs.re
 /* Seen once of each kind by a reader's clock: see lib.js. */
 const WALL=['pinch 390x844 Kansai','still 390x844 Kansai','zoom 390x844 soft light 0/4'],byReader=a=>a[0]==='fans'||WALL.includes(id(a));
 /* Those that count every frame have the machine to themselves, after all the others; those that mostly wait; and those that need the spots for the names. */
-const timed=a=>['still','pinch','fans'].includes(a[0])&&byReader(a),idle=a=>a[0]==='story'||a[0]==='front'&&/live|plain/.test(a[2])||a[0]==='zoom'&&byReader(a),spots=a=>['plans','labels','taps','regions','known','still','pinch'].includes(a[0])||a[0]==='zoom'&&a[2]!=='still';
+const timed=a=>['still','pinch','fans'].includes(a[0])&&byReader(a),idle=a=>['story','late'].includes(a[0])||a[0]==='front'&&/live|plain/.test(a[2])||a[0]==='zoom'&&byReader(a),spots=a=>['plans','labels','taps','regions','known','still','pinch'].includes(a[0])||a[0]==='zoom'&&a[2]!=='still';
 /* How long a frame takes is a matter of who else is at work. Five of the timed ones side by side, and on the slowest machines at GitHub the longest frame came to 168 of the 250 ms there are; fans.js by itself, three sizes at once, and it was 63.
    So on a machine that has a part of the checks fans.js comes first, and the other timed ones when it is done. */
 const frames=a=>a[0]==='fans',gives=(a,on,left)=>frames(a)?on.every(frames):!on.some(frames)&&!left.some(frames);

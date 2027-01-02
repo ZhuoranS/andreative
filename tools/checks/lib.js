@@ -11,7 +11,7 @@ const all=process.argv.slice(2),args=all.filter(a=>!a.startsWith('--')),opt=Obje
 let browser=null;const T0=Date.now(),report={plans:{fresh:0,kept:0,keys:[]},counts:{},fails:[],repro:[]},views=[];
 const size=s=>s.split('x').map(Number),real=()=>opt.clock==='real';
 
-async function open(origin,path,[w,h],{calm=true,paint=false,touch=w<900,still=false,plans=opt.plans||'keep',crowd=0,even=still&&!real()}={}){ // still: on the clock of its own, unless --clock=real
+async function open(origin,path,[w,h],{calm=true,paint=false,touch=w<900,still=false,plans=opt.plans||'keep',crowd=0,even=still&&!real(),before=null}={}){ // still: on the clock of its own, unless --clock=real
   browser??=await launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const context=await browser.newContext({viewport:{width:w,height:h},reducedMotion:calm?'reduce':'no-preference',hasTouch:touch}),page=await context.newPage();
   page.errs=[];page.on('pageerror',e=>page.errs.push(e.message));
@@ -21,7 +21,7 @@ async function open(origin,path,[w,h],{calm=true,paint=false,touch=w<900,still=f
   await page.addInitScript(()=>{ // how much of an element there is to see, with everything it is in
     window.eff=e=>{let k=1;for(let x=e;x&&x!==document.documentElement;x=x.parentElement){const c=getComputedStyle(x);if(c.display==='none'||x===e&&c.visibility==='hidden')return 0;k*=+c.opacity;const f=/opacity\(([\d.]+)\)/.exec(c.filter);if(f)k*=+f[1]}return k}});
   if(crowd)await crowded(page,crowd);await plansFor(page,crowd?'off':plans);
-  await page.goto(`${origin}${path}?globe=live&n=${Math.random()}`);
+  await before?.(page);await page.goto(`${origin}${path}?globe=live&n=${Math.random()}`);
   if(path==='/travel/'){
     await page.waitForFunction(()=>window.__night&&__night.ready,null,{timeout:40000});
     if(!crowd)await page.waitForFunction(()=>__night.planned,null,{timeout:90000}); // the spots for the names at the closest: see names-*.js
@@ -38,8 +38,8 @@ const plansFor=async(page,how=opt.plans||'keep')=>{page.plans=await kept.install
 /* Every place, from the page itself. */
 const places=page=>page.evaluate(()=>__night.nodes.filter(n=>!n.kids.length).map(n=>[n.name,[...n.v]]));
 /* The clock of clock.js, fades and all, for a page that is already up: from here on time passes only while the check waits (page.waitForTimeout), or while something it has put into the page does (during).
-   What the page has sent for comes by the real clock all the same, and a second here may be over sooner than a file is there: so first the earth drawn without WebGL (soft) has to have come, as it has on the real clock by then. Should it come just after
-   somebody has pressed the +, the flight to the nearest place is given up for what is under the middle then, which may be open sea: so it is for a reader too, when the file is late by just so much. */
+   What the page has sent for comes by the real clock all the same, and a second here may be over sooner than a file is there: so first the earth drawn without WebGL (soft) has to have come, as it has on the real clock by then. What if it
+   comes just after somebody has pressed the + is for late.js. */
 const quick=async(page,soft)=>{if(soft)await page.waitForSelector('#soft',{state:'attached',timeout:30000});await page.evaluate(()=>{if(window.__night?.tiles)__night.tiles.asked=true;const ask=window.fetch;window.fetch=(u,...a)=>/assets\/map\//.test(u.url||u)?Promise.reject(new TypeError('refused')):ask(u,...a)});
   await page.evaluate(`(${clock})(true).then(c=>{window.sim=c})`);page.quick=true;page.waitForTimeout=ms=>page.evaluate(ms=>sim.run(ms),ms);return page};
 /* What is about movement, or about waiting for it, is seen once of each kind by a reader's clock as well, on the page as it is painted; and so is fans.js, which measures how long a frame takes. front.js sees to its own: the first page of "live". */
