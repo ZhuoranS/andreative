@@ -1,11 +1,12 @@
 /* Do two versions of the globe do exactly the same? For a tidy-up that must not change what anybody sees. Both are given one clock that only moves when told to,
    and the same presses, drags, pinches, wheels and keys; then every mark is compared on every frame: where it is, how much of it shows, whether its name is up and
    on which side, its drawing, its line, its place in the Tab order, and on phones the 44 by 44 each one holds at every rest. Also the spots worked out for the closest.
-     node same.js http://localhost:8802 http://localhost:8801 390x844 [scene,scene]     (the old one first; python3 serve.py 8802 <another checkout>) */
-const clock=require('./clock.js'),{size,open,run,args}=require('./lib.js'),[before,after,wh,only]=args;
+     node same.js http://localhost:8802 http://localhost:8801 390x844 [scene,scene] [--crowd=15]     (the old one first; python3 serve.py 8802 <another checkout>) */
+const clock=require('./clock.js'),{size,open,run,args,opt,count}=require('./lib.js'),[before,after,wh,only]=args;
 
 async function film(clock){ // runs in the page
   const N=__night,sky=document.querySelector('.sky'),W=innerWidth,H=innerHeight,C0=await clock();
+  addEventListener('click',e=>{if(e.target.closest?.('a[href]'))e.preventDefault()}); // a published place is a link: it is pressed like the others, but the film goes on
   const out=[],rec=()=>{const L=[];for(const n of N.nodes){if(!n.o)continue;const e=n.el,s=n.tag||(n.kids.length?null:e.firstElementChild);
       L.push([n.kids.length?'#'+e.getAttribute('aria-label').slice(0,60):n.name,e.className,e.style.cssText,e.tabIndex,e.getAttribute('aria-hidden')||'',s?s.className+' '+s.style.cssText+' k'+(s.k||0)+' h'+(s.hopped||0):'',n.line?n.line.style.cssText:'',n.named?1:0].join('|'))}
     for(const r of N.reels)L.push('story|'+r.pin.className+'|'+r.pin.style.cssText+'|'+r.pin.tabIndex);
@@ -30,20 +31,25 @@ async function film(clock){ // runs in the page
     edge:async()=>{for(const p of ['Nice','Osaka','Hong Kong','Seville']){for(const R of [3700,3300,3600]){await at(p,R,30);for(let i=0;i<5;i++){await wheel(i%2?9:-9,8,2);await step(12)}await rest(60)}}},
     pinch:async()=>{for(const p of ['Nice','Osaka','Okayama','Shenzhen']){await at(p,1200);for(let i=0;i<4;i++)await pinch(40,100,28);await rest(50);for(let i=0;i<5;i++)await pinch(100,40,28);await rest(60)}},
     keys:async()=>{const key=k=>document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));await at('Milan',1500);await rest(50);const first=[...document.querySelectorAll('#atlas .mark')].find(e=>e.tabIndex===0);first?.focus();await step(40);for(const k of ['ArrowRight','ArrowDown','+','ArrowLeft','+','ArrowUp','ArrowRight','+','-','ArrowLeft','-','0','ArrowRight','ArrowRight']){key(k);await rest(45)}},
+    crowd:async()=>{const v=()=>N.fans.reduce((a,b)=>b.length>a.length?b:a)[0].v,F=()=>N.fans.reduce((a,b)=>b.length>a.length?b:a),go=async(R,n)=>{N.visit({kids:[0],v:v(),h:99,n:1});N.zT=Math.max(1.03,R/N.base);await step(n)}; // only with --crowd=15
+      for(const R of W<900?[1500,2600,3450,5200,9000]:[1400,2000,2700,4200,9000]){await go(R,40);await rest(110);await drag(70,30,40);await rest(110)}
+      for(const n of [...F()].filter((_,i)=>i%4===1)){n.el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));await rest(110)}await go(3000,40);await wheel(9,120);await rest(80);await wheel(-9,160);await rest(110)},
     mouse:async()=>{for(const [p,R] of [['Milan',1900],['Tokyo',1400],['Boston',1500]]){await at(p,R);await rest(50);for(const n of N.nodes.filter(n=>n.o>.8).slice(0,6)){n.el.dispatchEvent(new PointerEvent('pointerover',{pointerType:'mouse',bubbles:true}));await step(35)}sky.dispatchEvent(new PointerEvent('pointerleave'))}},
   };
   return {scenes,home,async run(name){out.length=0;await home();await home();out.length=0;await scenes[name]();await rest();return out.map(l=>l.join('\n'))}};
 }
 
-run(`same ${wh} ${only||'all scenes'}`,async fail=>{
-  const two=[];for(const o of [before,after])two.push(await open(o,'/travel/',size(wh),{calm:false}));
-  const spots=await Promise.all(two.map(p=>p.evaluate(()=>{const N=__night,L=N.nodes.filter(n=>!n.kids.length);return N.plans.map(P=>L.map(n=>{const c=P.get(n);return c?[n.name,c.l,c.x,c.y,c.ex,c.ey,c.a,c.b,c.t,c.u,c.art,c.cost].join():n.name+' none'}))})));
-  const off=spots[0].flatMap((S,i)=>S.filter((s,k)=>s!==spots[1][i][k]));console.log(`  ${wh}: ${spots[0].flat().length} spots for the closest, ${off.length} different`);if(off.length)fail('spots: '+off.slice(0,4).join(' | '));
+/* The size of the earth is written to a thousandth of a pixel. Two runs of one and the same version can land on either side of a thousandth; that, and nothing else, is let pass, and counted. */
+const near=(a,b)=>{const cut=s=>{const i=s.lastIndexOf('\nR')+1,[,R,rest]=/^R([\d.]+)(.*)$/s.exec(s.slice(i))||[];return R&&[s.slice(0,i),+R,rest]},x=cut(a),y=cut(b);return !!x&&!!y&&x[0]===y[0]&&x[2]===y[2]&&Math.abs(x[1]-y[1])<.0015};
+run(`same ${wh} ${opt.crowd?`crowd of ${opt.crowd}`:only||'all scenes'}`,async fail=>{
+  const two=[];for(const o of [before,after])two.push(await open(o,'/travel/',size(wh),{calm:false,crowd:+opt.crowd||0}));
+  const T={frames:0,marks:0,different:0,lastDigit:0};if(!opt.crowd){const spots=await Promise.all(two.map(p=>p.evaluate(()=>{const N=__night,L=N.nodes.filter(n=>!n.kids.length);return N.plans.map(P=>L.map(n=>{const c=P.get(n);return c?[n.name,c.l,c.x,c.y,c.ex,c.ey,c.a,c.b,c.t,c.u,c.art,c.cost].join():n.name+' none'}))})));
+  const off=spots[0].flatMap((S,i)=>S.filter((s,k)=>s!==spots[1][i][k]));console.log(`  ${wh}: ${spots[0].flat().length} spots for the closest, ${off.length} different`);if(off.length)fail('spots: '+off.slice(0,4).join(' | '));T.spots=spots[0].flat().length}
   for(const p of two)await p.evaluate(`(${film})(${clock}).then(s=>{window.studio=s})`);
-  const names=only?only.split(','):await two[0].evaluate(()=>Object.keys(studio.scenes));
+  const names=only?only.split(','):opt.crowd?['crowd']:await two[0].evaluate(()=>Object.keys(studio.scenes).filter(k=>k!=='crowd'));
   for(const name of names){
     const [a,b]=await Promise.all(two.map(p=>p.evaluate(name=>studio.run(name),name)));let bad=a.length===b.length?0:1,marks=0,first='';
-    for(let i=0;i<Math.min(a.length,b.length);i++){marks+=a[i].split('\n').length;if(a[i]!==b[i]){bad++;if(!first){const x=a[i].split('\n'),y=b[i].split('\n'),k=x.findIndex((s,k)=>s!==y[k]);first=`frame ${i}:\n      ${x[k]}\n      ${y[k]}`}}}
-    console.log(`  ${wh} ${name}: ${a.length} frames, ${marks} marks, ${bad} frames different`);if(bad)fail(`${name}, ${first}`)}
-  two.forEach((p,i)=>{for(const e of p.errs)fail(`error on the ${i?'new':'old'} page: ${e}`)});
+    for(let i=0;i<Math.min(a.length,b.length);i++){marks+=a[i].split('\n').length;if(a[i]!==b[i]){if(near(a[i],b[i])){T.lastDigit++;continue}bad++;if(!first){const x=a[i].split('\n'),y=b[i].split('\n'),k=x.findIndex((s,k)=>s!==y[k]);first=`frame ${i}:\n      ${x[k]}\n      ${y[k]}`}}}
+    T.frames+=a.length;T.marks+=marks;T.different+=bad;console.log(`  ${wh} ${name}: ${a.length} frames, ${marks} marks, ${bad} frames different`);if(bad)fail(`${name}, ${first}`)}
+  count(T);if(!T.frames)fail('nothing was compared');two.forEach((p,i)=>{for(const e of p.errs)fail(`error on the ${i?'new':'old'} page: ${e}`)});
 });

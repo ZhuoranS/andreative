@@ -1,7 +1,7 @@
-/* Do the checks notice when something is wrong? The site is served once more with one thing spoiled on the way, and the check that is there for it has to say so, in the right words; with nothing spoiled the same
+/* Do the checks notice when something is wrong? And does all.js notice when a check itself is broken off? The site is served once more with one thing spoiled on the way, and the check that is there for it has to say so, in the right words; with nothing spoiled the same
    checks have to pass. To be run when the checks themselves are changed. An older copy of them can be run beside these, to see that both notice the same.
      node broken.js http://localhost:8801 [name,name] [--old=/folder/of/older/checks] */
-const http=require('http'),path=require('path'),{spawn}=require('child_process'),{open,places,args,opt}=require('./lib.js'),[origin,only]=args;
+const http=require('http'),path=require('path'),fs=require('fs'),os=require('os'),{spawn}=require('child_process'),kept=require('./kept.js'),{open,places,args,opt}=require('./lib.js'),[origin,only]=args;
 const J=/\/journal-\d+\.js$/,N=/\/names-\d+\.js$/,S=/\/sketches-\d+\.js$/,css=t=>`\n;document.head.append(Object.assign(document.createElement('style'),{textContent:${JSON.stringify(t)}}));\n`;
 const swap=(a,b)=>t=>{if(t.split(a).length!==2)throw Error(`what was to be spoiled is not there once: ${a}`);return t.replace(a,()=>b)},add=b=>t=>t+b;
 const hide=name=>add(css(`.mark[aria-label^="${name}"]>span{visibility:hidden!important}`));
@@ -20,8 +20,25 @@ const fixtures=at=>[
   ['no name on the front page',J,add(`;setInterval(()=>{for(const e of document.querySelectorAll('.pins .pin>span:first-child'))if(/^Doha/.test(e.textContent))e.style.visibility='hidden'},50);`),['front','390x844','soft','1'],/Doha has no name/],
   ['a story’s towns out of reach',J,add(css('#pins .pin span{pointer-events:none}#pins .pin::before,#pins .pin::after{display:none!important}')),['story','390x844'],/stop \d+: /],
   ['a crowd with no end to the thinking',J,swap('const EXACT=7,','const EXACT=30,'),['fans','1440x900','13'],/a frame of \d+ ms/,'new only'],
+  ['a place of Florida without its name',J,hide('Tampa'),['known','320x640','florida'],/gone: Tampa /,'new only'],
+  ['a neighbour of Saint-Émilion without its name',J,hide('Sarlat'),['known','2560x1300','emilion'],/gone: .*Sarlat /,'new only'],
   ['a name that comes and goes for ever',J,swap('if(!roomLater(n,box(n,q)))continue;',''),['labels','1440x900','2900','1/4','--case=Espelette','--lead=3'],/did not come to rest/,'new only'],
 ];
+/* all.js, with a stand-in for one of its checks: only one that went through to its end may count as passed. */
+const DONE=`require('fs').writeFileSync(process.env.CHECKS_REPORT,JSON.stringify({name:'x',ok:true}));`,runner=[
+  ['a check that is killed',`setTimeout(()=>process.kill(process.pid,'SIGKILL'),50);`,/stopped: killed \(SIGKILL\)/],
+  ['a check that is killed after it said ok',`${DONE}console.log('ok  x');setTimeout(()=>process.kill(process.pid,'SIGTERM'),50);`,/stopped: killed \(SIGTERM\)/],
+  ['a check that ends without a word',``,/never said that it was done/],
+  ['a check that says ok and wrote nothing down',`console.log('ok  x');`,/never said that it was done/],
+  ['a check that wrote it down and never said ok',DONE,/did not say "ok"/],
+  ['a check that fails with 0',`${DONE}console.log('FAILED  x');`,/did not say "ok"/],
+  ['a check that passes',`${DONE}console.log('ok  x');`,null]];
+const stood=async([name,text,says],dir)=>{const own=fs.mkdtempSync(path.join(os.tmpdir(),'runner-'));for(const f of fs.readdirSync(dir).filter(f=>/\.js(on)?$/.test(f)))fs.copyFileSync(path.join(dir,f),path.join(own,f));fs.writeFileSync(path.join(own,'labels.js'),text);
+  const {code,out}=await new Promise(done=>{let out='';const p=spawn(process.execPath,[path.join(own,'all.js'),origin,'--smoke','labels',`--out=${own}/last.json`]);p.stdout.on('data',d=>out+=d);p.stderr.on('data',d=>out+=d);p.on('close',code=>done({code,out}))});
+  const jobs=JSON.parse(fs.readFileSync(own+'/last.json','utf8')).jobs;fs.rmSync(own,{recursive:true});const fine=says?code===1&&says.test(out)&&jobs.every(j=>j.status==='failed'):code===0&&jobs.every(j=>j.status==='ok');return [fine,`all.js, ${name}: ${code?'fails':'passes'}`,out]};
+/* A worker is known by all it brings in: two that differ only there are not the same. */
+const brought=async()=>{const site=g=>async u=>({'http://x/a.js':`importScripts('/g.js');1`,'http://x/g.js':`importScripts("/h.js")`,'http://x/h.js':g})[u],key=async g=>kept.keyOf(await kept.whole('http://x/a.js',site(g)),'{}','v');let odd='';try{await kept.whole('http://x/a.js',async()=>'importScripts(more)')}catch(e){odd=e.message}
+  return [await key('2')!==await key('3')&&await key('2')===await key('2')&&/cannot tell/.test(odd),'kept plans, a file the worker brings in is changed: they are found anew','']};
 (async()=>{
   const page=await open(origin,'/travel/',[1440,900]),all=await places(page),order=await page.evaluate(()=>__night.nodes.flatMap(n=>!n.kids.length||n.whole?[n.name]:[]));await page.context().browser().close();
   const at=(name,how)=>{const L=how?order:all.map(a=>a[0]),i=L.indexOf(name);if(i<0)throw Error('no '+name);return `${i}/${L.length}`};
@@ -32,5 +49,6 @@ const fixtures=at=>[
   const work=async()=>{for(let j;j=jobs.shift();){const [who,dir,[name,file,spoil,job,says],bad]=j,s=await proxy(file,bad&&spoil),{code,out}=await check(dir,`http://127.0.0.1:${s.address().port}`,job);s.close();
     const fine=!s.why&&(bad?s.spoiled&&code===1&&says.test(out):code===0),line=out.split('\n').find(l=>bad?says.test(l):/stopped|FAILED/.test(l))||'';if(!fine)wrong++;
     console.log(`  ${fine?'':'WRONG: '}${who} checks, ${bad?name:'nothing spoiled'}: ${job.slice(0,3).join(' ')} ${code?'fails':'passes'}${s.why?' ('+s.why+')':''}${line?' “'+line.trim().slice(0,110)+'”':''}${fine?'':'\n'+out.slice(0,500)}`)}};
-  await Promise.all([1,2,3,4].map(work));console.log(`${wrong?'FAILED':'ok'}  broken: ${list.length} things spoiled${wrong?': '+wrong:''}`);process.exit(wrong?1:0);
+  await Promise.all([1,2,3,4].map(work));const more=only?[]:[await brought(),...await Promise.all(runner.map(r=>stood(r,__dirname)))];if(opt.old&&!only)for(const r of runner){const [ok,what,out]=await stood(r,path.resolve(opt.old));console.log(`  the older ${what}${ok?'':', and should not'}`)}
+  for(const [ok,what,out] of more){if(!ok)wrong++;console.log(`  ${ok?'':'WRONG: '}${what}${ok?'':'\n'+out.slice(0,600)}`)}console.log(`${wrong?'FAILED':'ok'}  broken: ${list.length+more.filter(m=>!/that passes/.test(m[1])).length} things spoiled${wrong?': '+wrong:''}`);process.exit(wrong?1:0);
 })().catch(e=>{console.log('  stopped: '+e.message+'\nFAILED  broken');process.exit(1)});

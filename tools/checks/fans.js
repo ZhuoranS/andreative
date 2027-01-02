@@ -2,12 +2,11 @@
    arrive, so that the names look for room by themselves however near one goes. Does any frame take long, does the search keep to its bounds, does the earth turn without one, and are
    names up that do not touch?
      node fans.js http://localhost:8801 390x844 [how many] [longest frame allowed, in ms] */
-const {chromium}=require('playwright'),{size,goTo,settle,run,args,count}=require('./lib.js'),[origin,wh,many='15',most='250']=args,N=+many,AT=[23,8];
+const {chromium}=require('playwright'),{size,goTo,settle,run,args,count,crowded,CROWD:AT}=require('./lib.js'),[origin,wh,many='15',most='250']=args,N=+many;
 run(`fans ${wh}, ${N} places`,async fail=>{
   const [w,h]=size(wh),browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
   const page=await (await browser.newContext({viewport:{width:w,height:h},reducedMotion:'reduce',hasTouch:w<900})).newPage(),errs=[];page.on('pageerror',e=>errs.push(e.message));
-  await page.route(/insights|assets\/map\/|assets\/names-/,r=>r.abort());
-  await page.route(/\/travel\/\?/,async r=>{const q=await r.fetch();let i=0;const body=(await q.text()).replace(/<li data-at="[^"]*">/g,s=>{if(i>=N)return s;const a=i*2.39996,d=.46*Math.sqrt((i+.5)/N);i++;return `<li data-at="${(AT[0]+d*Math.sin(a)).toFixed(3)},${(AT[1]+d*Math.cos(a)).toFixed(3)}">`});if(i<N)throw Error('too few places to move');r.fulfill({response:q,body})});
+  await page.route(/insights|assets\/map\//,r=>r.abort());await crowded(page,N);
   await page.addInitScript(()=>{WebGL2RenderingContext.prototype.drawArrays=()=>{};const ask=requestAnimationFrame.bind(window);window.slow=0;window.requestAnimationFrame=f=>ask(t=>{const a=performance.now();f(t);slow=Math.max(slow,performance.now()-a)})});
   await page.goto(`${origin}/travel/?globe=live&n=${Math.random()}`);await page.waitForFunction(()=>window.__night&&__night.ready,null,{timeout:40000});await page.waitForTimeout(900);
   let worst=0;const k=await page.evaluate(()=>Math.max(0,...__night.fans.map(F=>F.length)));if(k<N)fail(`the largest cluster has ${k} places, not ${N}`);

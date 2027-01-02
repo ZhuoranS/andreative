@@ -11,7 +11,7 @@ const all=process.argv.slice(2),args=all.filter(a=>!a.startsWith('--')),opt=Obje
 let browser=null;const T0=Date.now(),report={plans:{fresh:0,kept:0,keys:[]},counts:{},fails:[],repro:[]},views=[];
 const size=s=>s.split('x').map(Number),real=()=>opt.clock==='real';
 
-async function open(origin,path,[w,h],{calm=true,paint=false,touch=w<900,still=false,plans=opt.plans||'keep'}={}){ // still: on the clock of its own, unless --clock=real
+async function open(origin,path,[w,h],{calm=true,paint=false,touch=w<900,still=false,plans=opt.plans||'keep',crowd=0}={}){ // still: on the clock of its own, unless --clock=real
   browser??=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const context=await browser.newContext({viewport:{width:w,height:h},reducedMotion:calm?'reduce':'no-preference',hasTouch:touch}),page=await context.newPage();
   page.errs=[];page.on('pageerror',e=>page.errs.push(e.message));
@@ -20,16 +20,19 @@ async function open(origin,path,[w,h],{calm=true,paint=false,touch=w<900,still=f
   if(!paint)await page.addInitScript(()=>{WebGL2RenderingContext.prototype.drawArrays=()=>{}});
   await page.addInitScript(()=>{ // how much of an element there is to see, with everything it is in
     window.eff=e=>{let k=1;for(let x=e;x&&x!==document.documentElement;x=x.parentElement){const c=getComputedStyle(x);if(c.display==='none'||x===e&&c.visibility==='hidden')return 0;k*=+c.opacity;const f=/opacity\(([\d.]+)\)/.exec(c.filter);if(f)k*=+f[1]}return k}});
-  await plansFor(page,plans);
+  if(crowd)await crowded(page,crowd);await plansFor(page,crowd?'off':plans);
   await page.goto(`${origin}${path}?globe=live&n=${Math.random()}`);
   if(path==='/travel/'){
     await page.waitForFunction(()=>window.__night&&__night.ready,null,{timeout:40000});
-    await page.waitForFunction(()=>__night.planned,null,{timeout:90000}); // the spots for the names at the closest: see names-*.js
+    if(!crowd)await page.waitForFunction(()=>__night.planned,null,{timeout:90000}); // the spots for the names at the closest: see names-*.js
   }
   if(!still||real())await page.waitForTimeout(900);else{await page.evaluate(()=>{const ask=window.fetch;window.fetch=(u,...a)=>/assets\/map\//.test(u.url||u)?Promise.reject(new TypeError('refused')):ask(u,...a)}); // refused above too, but by the network, which does not wait for this clock
     await page.evaluate(`(${clock})().then(c=>{window.sim=c;return c.run(900)})`);page.still=true}
   return page;
 }
+/* A cluster far more crowded than any there is: the first N places of the list are put within half a degree of one another, and the spots for the closest never arrive. */
+const CROWD=[23,8],crowded=async(page,N)=>{await page.route(/assets\/names-/,r=>r.abort());
+  await page.route(/\/travel\/\?/,async r=>{const q=await r.fetch();let i=0;const body=(await q.text()).replace(/<li data-at="[^"]*">/g,s=>{if(i>=N)return s;const a=i*2.39996,d=.46*Math.sqrt((i+.5)/N);i++;return `<li data-at="${(CROWD[0]+d*Math.sin(a)).toFixed(3)},${(CROWD[1]+d*Math.cos(a)).toFixed(3)}">`});if(i<N)throw Error('too few places to move');r.fulfill({response:q,body})})};
 const plansFor=async(page,how=opt.plans||'keep')=>{page.plans=await kept.install(page,how,page.context().browser().version());(report.logs??=[]).push(page.plans);return page.plans};
 /* Every place, from the page itself. */
 const places=page=>page.evaluate(()=>__night.nodes.filter(n=>!n.kids.length).map(n=>[n.name,[...n.v]]));
@@ -54,4 +57,4 @@ const run=(name,check)=>{
   let why;check(fail).then(()=>fails.length,e=>{why=e.message.slice(0,300);console.log('  stopped: '+why);if(now.at)report.repro.push(again(now.at));return -1}).then(async n=>{finish(name,n,why);console.log(`${n?'FAILED':'ok'}  ${name}${n>0?`: ${n}`:''}`);await browser?.close();process.exit(n?1:0)});
 };
 const now={at:null}; // the case in hand, for when a check breaks down in the middle of it
-module.exports={size,open,places,goTo,settle,wait,run,args,opt,mine,record,count,plansFor,finish,report,now};
+module.exports={size,open,places,goTo,settle,wait,run,args,opt,mine,record,count,plansFor,finish,report,now,crowded,CROWD};
