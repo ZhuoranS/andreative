@@ -1,4 +1,4 @@
-# Temporary: how fast are GitHub's runners, and how long do they take to get ready? Only measures, on this branch; taken away again afterwards. Nothing is divided up and nothing depends on it.
+# Temporary: why eleven of the "known" checks see other pixels on GitHub's runners. Only measures, on this branch; taken away again afterwards.
 name: measure runners
 on:
   push:
@@ -7,75 +7,81 @@ on:
 permissions:
   contents: read
 jobs:
-  ready:
-    strategy: {fail-fast: false, matrix: {n: [1, 2, 3, 4, 5]}}
+  bare:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 22}
-      - name: browsers kept from before
-        id: kept
-        uses: actions/cache@v4
-        with: {path: ~/.cache/ms-playwright, key: playwright-1.63.0-shell}
       - name: playwright
-        run: npm install --no-audit --no-fund --prefix "$RUNNER_WORKSPACE/.." playwright@1.63.0
-      - name: browser
-        run: cd "$RUNNER_WORKSPACE/.." && npx playwright install --only-shell chromium
-      - name: first page
+        run: npm install --no-audit --no-fund --prefix "$RUNNER_WORKSPACE/.." playwright@1.63.0 && cd "$RUNNER_WORKSPACE/.." && npx playwright install --only-shell chromium
+      - name: what letters measure
         run: |
-          python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &
-          sleep 1; node tools/checks/labels.js http://localhost:8801 390x844 5200 0/4
-      - name: processor
-        run: |
-          cat > "$RUNNER_TEMP/probe.js" <<'EOF'
-          // how fast is this processor: one worker alone, then four at once (milliseconds, best of 3)
-          const {Worker,isMainThread,parentPort}=require('worker_threads');
-          const work=()=>{const t=performance.now();let a=1,x=new Float64Array(4096);for(let k=0;k<12000;k++)for(let i=0;i<4096;i++){a=Math.hypot(Math.sin(a+i),x[i])+.1;x[i]=a}return performance.now()-t};
-          if(!isMainThread)parentPort.postMessage(work());else(async()=>{const go=n=>Promise.all([...Array(n)].map(()=>new Promise(r=>new Worker(__filename).on('message',r)))),min=async n=>{const L=[];for(let i=0;i<3;i++)L.push(Math.max(...await go(n)));return Math.round(Math.min(...L))};console.log('PROBE '+JSON.stringify({one:await min(1),four:await min(4),cpu:require('os').cpus()[0].model,cpus:require('os').cpus().length,gb:Math.round(require('os').totalmem()/2**30)}))})();
+          fc-match -v Text | grep -i "hint\|antialias\|rgba" | tr -d '\n\t'; echo
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1
+          cat > /tmp/fonts.js <<'EOF'
+          // which fonts the names on the globe are really set in, and how wide they come out
+          const dir=process.argv[2]||'',L=require(dir+'lib.js');(async()=>{const p=await L.open('http://localhost:8801','/travel/',[390,844],{still:true}),c=await p.context().newCDPSession(p);await c.send('DOM.enable');await c.send('CSS.enable');const {root}=await c.send('DOM.getDocument',{depth:0}),{nodeIds}=await c.send('DOM.querySelectorAll',{nodeId:root.nodeId,selector:'.pins .pin>span:first-child'});const by={},odd={};
+          for(const nodeId of nodeIds){const {fonts}=await c.send('CSS.getPlatformFontsForNode',{nodeId});for(const f of fonts){const k=f.familyName+(f.isCustomFont?' (the site’s)':' (the machine’s)');by[k]=(by[k]||0)+f.glyphCount;if(!f.isCustomFont){const {outerHTML}=await c.send('DOM.getOuterHTML',{nodeId});odd[outerHTML.replace(/<svg[\s\S]*?<\/svg>/g,'').replace(/<[^>]+>/g,'').trim()]=f.familyName}}}
+          const w=await p.evaluate(()=>{const s=document.createElement('canvas').getContext('2d'),e=document.querySelector('.pins .pin>span:first-child'),cs=getComputedStyle(e);s.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const t=document.createElement('span');t.style.cssText='position:absolute;white-space:nowrap;visibility:hidden;font:'+s.font;document.body.append(t);const W=n=>{t.textContent=n;return +t.getBoundingClientRect().width.toFixed(4)};return {font:s.font,dpr:devicePixelRatio,names:['Tampa','Miami','Rocamadour','Espelette','Kyoto','Saint-Émilion','Kraków','Istanbul'].map(n=>[n,+s.measureText(n).width.toFixed(4),W(n)])}});
+          console.log('FONTS '+JSON.stringify({by,odd,w}));process.exit()})()
           EOF
-          node "$RUNNER_TEMP/probe.js"
-  whole:
-    strategy: {fail-fast: false, matrix: {n: [1, 2, 3]}}
+          node /tmp/fonts.js "$PWD/tools/checks/"
+      - name: known
+        run: |
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1
+          node tools/checks/all.js http://localhost:8801 known > /tmp/known.log 2>&1 || true; grep -v "again:\|^ *node" /tmp/known.log | cut -c1-330 | tail -75
+  unhinted:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 22}
-      - name: browsers kept from before
-        id: kept
-        uses: actions/cache@v4
-        with: {path: ~/.cache/ms-playwright, key: playwright-1.63.0-shell}
       - name: playwright
-        run: npm install --no-audit --no-fund --prefix "$RUNNER_WORKSPACE/.." playwright@1.63.0
-      - name: browser
-        run: cd "$RUNNER_WORKSPACE/.." && npx playwright install --only-shell chromium
-      - name: first page
+        run: npm install --no-audit --no-fund --prefix "$RUNNER_WORKSPACE/.." playwright@1.63.0 && cd "$RUNNER_WORKSPACE/.." && npx playwright install --only-shell chromium
+      - name: letters without hinting
         run: |
-          python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &
-          sleep 1; node tools/checks/labels.js http://localhost:8801 390x844 5200 0/4
-      - name: processor
+          mkdir -p ~/.config/fontconfig
+          echo '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><match target="pattern"><edit name="hinting" mode="assign"><bool>false</bool></edit><edit name="hintstyle" mode="assign"><const>hintnone</const></edit></match><match target="font"><edit name="hinting" mode="assign"><bool>false</bool></edit><edit name="hintstyle" mode="assign"><const>hintnone</const></edit></match></fontconfig>' > ~/.config/fontconfig/fonts.conf
+      - name: what letters measure
         run: |
-          cat > "$RUNNER_TEMP/probe.js" <<'EOF'
-          // how fast is this processor: one worker alone, then four at once (milliseconds, best of 3)
-          const {Worker,isMainThread,parentPort}=require('worker_threads');
-          const work=()=>{const t=performance.now();let a=1,x=new Float64Array(4096);for(let k=0;k<12000;k++)for(let i=0;i<4096;i++){a=Math.hypot(Math.sin(a+i),x[i])+.1;x[i]=a}return performance.now()-t};
-          if(!isMainThread)parentPort.postMessage(work());else(async()=>{const go=n=>Promise.all([...Array(n)].map(()=>new Promise(r=>new Worker(__filename).on('message',r)))),min=async n=>{const L=[];for(let i=0;i<3;i++)L.push(Math.max(...await go(n)));return Math.round(Math.min(...L))};console.log('PROBE '+JSON.stringify({one:await min(1),four:await min(4),cpu:require('os').cpus()[0].model,cpus:require('os').cpus().length,gb:Math.round(require('os').totalmem()/2**30)}))})();
+          fc-match -v Text | grep -i "hint\|antialias\|rgba" | tr -d '\n\t'; echo
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1
+          cat > /tmp/fonts.js <<'EOF'
+          // which fonts the names on the globe are really set in, and how wide they come out
+          const dir=process.argv[2]||'',L=require(dir+'lib.js');(async()=>{const p=await L.open('http://localhost:8801','/travel/',[390,844],{still:true}),c=await p.context().newCDPSession(p);await c.send('DOM.enable');await c.send('CSS.enable');const {root}=await c.send('DOM.getDocument',{depth:0}),{nodeIds}=await c.send('DOM.querySelectorAll',{nodeId:root.nodeId,selector:'.pins .pin>span:first-child'});const by={},odd={};
+          for(const nodeId of nodeIds){const {fonts}=await c.send('CSS.getPlatformFontsForNode',{nodeId});for(const f of fonts){const k=f.familyName+(f.isCustomFont?' (the site’s)':' (the machine’s)');by[k]=(by[k]||0)+f.glyphCount;if(!f.isCustomFont){const {outerHTML}=await c.send('DOM.getOuterHTML',{nodeId});odd[outerHTML.replace(/<svg[\s\S]*?<\/svg>/g,'').replace(/<[^>]+>/g,'').trim()]=f.familyName}}}
+          const w=await p.evaluate(()=>{const s=document.createElement('canvas').getContext('2d'),e=document.querySelector('.pins .pin>span:first-child'),cs=getComputedStyle(e);s.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const t=document.createElement('span');t.style.cssText='position:absolute;white-space:nowrap;visibility:hidden;font:'+s.font;document.body.append(t);const W=n=>{t.textContent=n;return +t.getBoundingClientRect().width.toFixed(4)};return {font:s.font,dpr:devicePixelRatio,names:['Tampa','Miami','Rocamadour','Espelette','Kyoto','Saint-Émilion','Kraków','Istanbul'].map(n=>[n,+s.measureText(n).width.toFixed(4),W(n)])}});
+          console.log('FONTS '+JSON.stringify({by,odd,w}));process.exit()})()
           EOF
-          node "$RUNNER_TEMP/probe.js"
-      - name: all checks, nothing kept
+          node /tmp/fonts.js "$PWD/tools/checks/"
+      - name: known
         run: |
-          python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &
-          mkdir -p "$RUNNER_TEMP/m"
-          sleep 1; node tools/checks/all.js http://localhost:8801 --out=$RUNNER_TEMP/m/cold.json > $RUNNER_TEMP/cold.log 2>&1 || true; tail -40 $RUNNER_TEMP/cold.log
-      - name: all checks, spots kept
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1
+          node tools/checks/all.js http://localhost:8801 known > /tmp/known.log 2>&1 || true; grep -v "again:\|^ *node" /tmp/known.log | cut -c1-330 | tail -75
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - name: playwright
+        run: npm install --no-audit --no-fund --prefix /__w playwright@1.63.0
+      - name: what letters measure
         run: |
-          python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &
-          sleep 1; node tools/checks/all.js http://localhost:8801 --out=$RUNNER_TEMP/m/warm.json --record=$RUNNER_TEMP/m/warm > $RUNNER_TEMP/warm.log 2>&1 || true; tail -40 $RUNNER_TEMP/warm.log
-      - name: how long each took
+          fc-match -v Text | grep -i "hint\|antialias\|rgba" | tr -d '\n\t'; echo
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1
+          cat > /tmp/fonts.js <<'EOF'
+          // which fonts the names on the globe are really set in, and how wide they come out
+          const dir=process.argv[2]||'',L=require(dir+'lib.js');(async()=>{const p=await L.open('http://localhost:8801','/travel/',[390,844],{still:true}),c=await p.context().newCDPSession(p);await c.send('DOM.enable');await c.send('CSS.enable');const {root}=await c.send('DOM.getDocument',{depth:0}),{nodeIds}=await c.send('DOM.querySelectorAll',{nodeId:root.nodeId,selector:'.pins .pin>span:first-child'});const by={},odd={};
+          for(const nodeId of nodeIds){const {fonts}=await c.send('CSS.getPlatformFontsForNode',{nodeId});for(const f of fonts){const k=f.familyName+(f.isCustomFont?' (the site’s)':' (the machine’s)');by[k]=(by[k]||0)+f.glyphCount;if(!f.isCustomFont){const {outerHTML}=await c.send('DOM.getOuterHTML',{nodeId});odd[outerHTML.replace(/<svg[\s\S]*?<\/svg>/g,'').replace(/<[^>]+>/g,'').trim()]=f.familyName}}}
+          const w=await p.evaluate(()=>{const s=document.createElement('canvas').getContext('2d'),e=document.querySelector('.pins .pin>span:first-child'),cs=getComputedStyle(e);s.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const t=document.createElement('span');t.style.cssText='position:absolute;white-space:nowrap;visibility:hidden;font:'+s.font;document.body.append(t);const W=n=>{t.textContent=n;return +t.getBoundingClientRect().width.toFixed(4)};return {font:s.font,dpr:devicePixelRatio,names:['Tampa','Miami','Rocamadour','Espelette','Kyoto','Saint-Émilion','Kraków','Istanbul'].map(n=>[n,+s.measureText(n).width.toFixed(4),W(n)])}});
+          console.log('FONTS '+JSON.stringify({by,odd,w}));process.exit()})()
+          EOF
+          node /tmp/fonts.js "$PWD/tools/checks/"
+      - name: known
         run: |
-          node -e 'for(const w of ["cold","warm"]){const M=JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP+"/m/"+w+".json"));console.log("BOOK "+w+" "+M.ms+" "+M.jobs.length);for(const j of M.jobs)console.log("JOB "+w+"\t"+j.ms+"\t"+j.status+"\t"+JSON.stringify(j.args))}'
-      - uses: actions/upload-artifact@v4
-        with: {name: 'measured-${{ matrix.n }}', path: '${{ runner.temp }}/m', retention-days: 3}
+          (python3 tools/checks/serve.py 8801 > /dev/null 2>&1 &) ; sleep 1
+          node tools/checks/all.js http://localhost:8801 known > /tmp/known.log 2>&1 || true; grep -v "again:\|^ *node" /tmp/known.log | cut -c1-330 | tail -75
